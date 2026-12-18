@@ -1,0 +1,689 @@
+"use client";
+
+import Link from "next/link";
+import { useRouter, useSearchParams } from "next/navigation";
+import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { CLUES, ENDINGS, STORY, START_NODE } from "@/lib/story";
+import {
+  AD_GAIN,
+  MAX_POWER,
+  MAX_SANITY,
+  applyAd,
+  choose,
+  createState,
+  failureOf,
+  isChoiceAvailable,
+  isChoiceVisible,
+  moveTo,
+  solvePuzzle,
+} from "@/lib/engine";
+import type { Choice, ClueId, GameState } from "@/lib/types";
+import {
+  MANUAL_SLOTS,
+  dropSlot,
+  exportCode,
+  formatTime,
+  importCode,
+  readAlbum,
+  readSaves,
+  unlockEnding,
+  writeSlot,
+  type SaveSlot,
+  type SaveSlots,
+} from "@/lib/save";
+
+const NODE_TOTAL = Object.keys(STORY).length;
+const ENDING_TOTAL = Object.keys(ENDINGS).length;
+
+const AD_LIST = [
+  { icon: "🔦", title: "失物招领处 · 招夜班", desc: "工作轻松，包吃住。<br>要求：能熬夜，不认床。", tail: "已有 1 人应聘，至今未离职" },
+  { icon: "🍜", title: "老陈泡面 · 深夜食堂", desc: "红烧牛肉面 12 元，加蛋另算。<br>营业时间：保安室灯亮着的时候。", tail: "本广告由保安室赞助播出" },
+  { icon: "🎭", title: "校园戏剧社 · 火热招新", desc: "沉浸式剧本体验，包吓哭。<br>报名即送《夜间剧本 v3》一本。", tail: "温馨提示：你已经被报名了" },
+  { icon: "📚", title: "二手教材回收", desc: "《马克思主义基本原理》九成新。<br>原价 45，现价 3 元。", tail: "收书的人已经毕业了" },
+  { icon: "☂️", title: "寻物启事", desc: "寻找一把黑色雨伞，2003 年 4 月 27 日<br>遗失于值班室。酬谢面议。", tail: "失主每年都来问一次" },
+  { icon: "🔋", title: "充电宝租赁 · 1 元 / 小时", desc: "就在一楼大厅，押金 99。<br>柜子打不开请找保安。", tail: "保安已经下班了" },
+  { icon: "🎓", title: "保研经验分享会", desc: "主讲人：某不愿透露姓名的学长。<br>地点：线上。", tail: "该会议已取消" },
+  { icon: "💳", title: "失物招领处 · 会员卡", desc: "年费 18 元，全场失物免看广告。<br>限时优惠，仅剩今天。", tail: "余额不足 ¥0.00" },
+];
+
+type Modal = null | "clues" | "save" | "ad" | "hint" | "code";
+
+function fallbackHint(state: GameState): string {
+  if (!state.clues.length) return "这间值班室里有不少能读的东西：手册、登记表、柜子里的信封。先都翻一遍。";
+  const last = CLUES[state.clues[state.clues.length - 1]];
+  return `你手上的线索够用了。回头看看「${last?.title ?? "刚才那条"}」里有没有你漏掉的细节。`;
+}
+
+function GameBody() {
+  const params = useSearchParams();
+  const router = useRouter();
+
+  const [state, setState] = useState<GameState>(() => createState());
+  const [history, setHistory] = useState<GameState[]>([]);
+  const [input, setInput] = useState("");
+  const [toast, setToast] = useState("");
+  const [modal, setModal] = useState<Modal>(null);
+  const [saveMode, setSaveMode] = useState<"save" | "load">("load");
+  const [confirmSlot, setConfirmSlot] = useState<string | null>(null);
+  const [hintText, setHintText] = useState("");
+  const [adIdx, setAdIdx] = useState(0);
+  const [adLeft, setAdLeft] = useState(3);
+  const [codeText, setCodeText] = useState("");
+  const [album, setAlbum] = useState<string[]>([]);
+  const [saves, setSaves] = useState<SaveSlots>({});
+  const [unlockedNew, setUnlockedNew] = useState(false);
+
+  const toastTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const seeded = useRef(false);
+
+  const showToast = useCallback((msg: string, ms = 2400) => {
+    setToast(msg);
+    if (toastTimer.current) clearTimeout(toastTimer.current);
+    toastTimer.current = setTimeout(() => setToast(""), ms);
+  }, []);
+
+  useEffect(() => {
+    return () => {
+      if (toastTimer.current) clearTimeout(toastTimer.current);
+    };
+  }, []);
+
+  /* 演示深链：/game?node=locker3&clues=oldlog&sanity=80&power=90 */
+  useEffect(() => {
+    if (seeded.current) return;
+    const nodeId = params.get("node");
+    if (nodeId && STORY[nodeId]) {
+      seeded.current = true;
+      const base = createState();
+      const clues = (params.get("clues") ?? "")
+        .split(",")
+        .filter((c): c is ClueId => c in CLUES);
+      const sanity = Number(params.get("sanity") ?? MAX_SANITY);
+      const power = Number(params.get("power") ?? base.power);
+      setState({
+        ...base,
+        nodeId,
+        clues,
+        sanity: Number.isFinite(sanity) ? Math.max(0, Math.min(MAX_SANITY, sanity)) : MAX_SANITY,
+        power: Number.isFinite(power) ? Math.max(0, Math.min(MAX_POWER, power)) : base.power,
+        visited: nodeId === START_NODE ? [START_NODE] : [START_NODE, nodeId],
+      });
+      return;
+    }
+    if (params.get("continue")) {
+      seeded.current = true;
+      const auto = readSaves().auto;
+      if (auto) {
+        setState(auto.state);
+        showToast("已读取自动存档");
+      } else {
+        showToast("没有找到存档，从序章开始");
+      }
+    }
+  }, [params, showToast]);
+
+  const node = STORY[state.nodeId] ?? STORY[START_NODE];
+  const ending = node.ending ? ENDINGS[node.ending] : null;
+
+  /* 自动存档：每走一步覆盖 auto；走到结局清空 auto */
+  useEffect(() => {
+    const n = STORY[state.nodeId];
+    if (!n) return;
+    if (n.ending) dropSlot("auto");
+    else writeSlot("auto", state);
+  }, [state]);
+
+  /* 解锁结局 */
+  useEffect(() => {
+    const n = STORY[state.nodeId];
+    if (!n?.ending) return;
+    const isNew = unlockEnding(n.ending);
+    setAlbum(readAlbum());
+    setUnlockedNew(isNew);
+  }, [state.nodeId]);
+
+  /* 假广告倒计时 */
+  useEffect(() => {
+    if (modal !== "ad") return;
+    setAdLeft(3);
+    const id = setInterval(() => {
+      setAdLeft((v) => {
+        const next = Math.max(0, Math.round((v - 0.1) * 10) / 10);
+        if (next <= 0) clearInterval(id);
+        return next;
+      });
+    }, 100);
+    return () => clearInterval(id);
+  }, [modal, adIdx]);
+
+  const visibleChoices = useMemo(
+    () => (node.choices ?? []).filter((c) => isChoiceVisible(state, c)),
+    [node, state],
+  );
+
+  function advance(next: GameState) {
+    setHistory((h) => [...h, state].slice(-40));
+    setState(next);
+    setInput("");
+    window.scrollTo({ top: 0 });
+  }
+
+  function settle(next: GameState): GameState {
+    const n = STORY[next.nodeId];
+    if (n?.ending) return next;
+    const fail = failureOf(next);
+    if (fail) return moveTo(next, STORY, fail, { free: true });
+    return next;
+  }
+
+  function pick(choice: Choice) {
+    if (!isChoiceAvailable(state, choice)) {
+      showToast(choice.lockedHint ?? "这个选项还不满足条件。");
+      return;
+    }
+    advance(settle(choose(state, STORY, choice)));
+  }
+
+  function submitPuzzle(value: string) {
+    if (!node.puzzle) return;
+    if (!value.trim()) {
+      showToast("先输入答案。");
+      return;
+    }
+    const res = solvePuzzle(state, STORY, node, value);
+    showToast(res.message);
+    advance(settle(res.state));
+  }
+
+  function undo() {
+    if (!history.length) {
+      showToast("已经没有上一步了");
+      return;
+    }
+    const prev = history[history.length - 1];
+    const next: GameState = { ...prev, undoCount: (prev.undoCount || 0) + 1 };
+    setHistory(history.slice(0, -1));
+    setState(next);
+    setInput("");
+    if (next.undoCount === 3) showToast("……你刚才，是不是往回退了一步？", 2600);
+    if (next.undoCount === 6) showToast("别试了。我记得你每一次。", 2600);
+  }
+
+  function restart() {
+    dropSlot("auto");
+    setState(createState());
+    setHistory([]);
+    setInput("");
+    setModal(null);
+    window.scrollTo({ top: 0 });
+  }
+
+  function openAd() {
+    if (ending) return;
+    setAdIdx((i) => (i + 1) % AD_LIST.length);
+    setModal("ad");
+  }
+
+  function finishAd() {
+    const next = applyAd(state);
+    setState(next);
+    setHintText(node.hint ?? fallbackHint(state));
+    setModal("hint");
+    if (next.ads === 5) showToast("检测到异常行为：已解锁隐藏剧情", 3000);
+  }
+
+  function openSave(mode: "save" | "load") {
+    setSaveMode(mode);
+    setSaves(readSaves());
+    setConfirmSlot(null);
+    setModal("save");
+  }
+
+  function slotClick(id: string) {
+    if (saveMode === "save") {
+      if (id === "auto") {
+        showToast("自动存档会自己更新，不用手动存");
+        return;
+      }
+      if (ending) {
+        showToast("这一局已经结束了");
+        return;
+      }
+      if (saves[id] && confirmSlot !== id) {
+        setConfirmSlot(id);
+        setTimeout(() => setConfirmSlot((c) => (c === id ? null : c)), 4000);
+        return;
+      }
+      writeSlot(id, state);
+      setConfirmSlot(null);
+      setSaves(readSaves());
+      showToast(`已存档到「存档位 ${id.slice(1)}」`);
+    } else {
+      const slot = saves[id];
+      if (!slot) {
+        showToast("这个存档位还是空的");
+        return;
+      }
+      setState(slot.state);
+      setHistory([]);
+      setInput("");
+      setModal(null);
+      window.scrollTo({ top: 0 });
+      showToast(id === "auto" ? "已读取自动存档" : `已读取「存档位 ${id.slice(1)}」`);
+    }
+  }
+
+  function deleteSlot(id: string) {
+    dropSlot(id);
+    setSaves(readSaves());
+    setConfirmSlot(null);
+    showToast(`已删除「存档位 ${id.slice(1)}」`);
+  }
+
+  function openCode() {
+    setCodeText(exportCode());
+    setModal("code");
+  }
+
+  function copyCode() {
+    const ok = navigator.clipboard?.writeText(codeText);
+    if (ok) {
+      ok.then(
+        () => showToast("已复制 · 找个地方存起来"),
+        () => showToast("复制失败，请手动全选复制"),
+      );
+    } else {
+      showToast("复制失败，请手动全选复制");
+    }
+  }
+
+  function doImport() {
+    const added = importCode(codeText);
+    if (added === false) {
+      showToast("这串码看不懂，检查一下有没有粘全");
+      return;
+    }
+    setAlbum(readAlbum());
+    setSaves(readSaves());
+    showToast(added > 0 ? `导入成功 · 新增 ${added} 个结局` : "导入成功 · 进度已合并");
+    setModal("save");
+  }
+
+  /* ---------------- 结局页 ---------------- */
+  if (ending) {
+    return (
+      <main className="shell ending-screen">
+        <div className="ending-inner">
+          <div className="ending-code-big">{ending.code}</div>
+          <h2 className="ending-title">{ending.title}</h2>
+          <span className={`grade grade-${ending.grade.toLowerCase()}`}>{ending.grade} END</span>
+          <div className="ending-body">
+            {ending.text.map((line, i) => (
+              <p key={i} style={{ animationDelay: `${i * 0.12}s` }}>
+                {line}
+              </p>
+            ))}
+          </div>
+          <p className="ending-album">
+            图鉴 {album.length} / {ENDING_TOTAL}
+            {unlockedNew ? "　·　新结局已收录" : ""}
+          </p>
+          <div className="ending-actions">
+            <button className="btn primary" onClick={restart}>
+              从头再来
+            </button>
+            <button className="btn" onClick={undo}>
+              回到上一步
+            </button>
+            <Link className="btn" href="/gallery">
+              查看图鉴
+            </Link>
+            <Link className="btn ghost" href="/">
+              返回封面
+            </Link>
+          </div>
+        </div>
+      </main>
+    );
+  }
+
+  const powerPct = Math.max(0, Math.min(100, (state.power / MAX_POWER) * 100));
+  const sanityPct = Math.max(0, Math.min(100, (state.sanity / MAX_SANITY) * 100));
+
+  return (
+    <main className="shell game">
+      <header className="game-bar">
+        <div className="bar-left">
+          <span className="chip">第 {node.chapter} 章</span>
+          <span className="place">{node.place}</span>
+        </div>
+        <div className="bar-right">
+          <span className={`meter ${state.power <= 20 ? "low" : ""}`} title="手机电量：归零进入「关机」结局">
+            <i className="meter-ico">⚡</i>
+            <span className="meter-bar"><b style={{ width: `${powerPct}%` }} /></span>
+            <span className="meter-num">{Math.round(state.power)}</span>
+          </span>
+          <span className={`meter sanity ${state.sanity <= 30 ? "low" : ""}`} title="理智值：归零进入「失常」结局">
+            <i className="meter-ico">◎</i>
+            <span className="meter-bar"><b style={{ width: `${sanityPct}%` }} /></span>
+            <span className="meter-num">{Math.round(state.sanity)}</span>
+          </span>
+          <button className="mini" onClick={() => setModal("clues")}>
+            线索 <b>{state.clues.length}</b>
+          </button>
+          <button className="mini" onClick={() => openSave("save")}>
+            存档
+          </button>
+          <Link className="mini" href="/">
+            退出
+          </Link>
+        </div>
+      </header>
+
+      <section className="scene-head">
+        <h2>{node.title}</h2>
+        {node.time ? <span className="scene-time">{node.time}</span> : null}
+        <span className="scene-progress">
+          节点 {Math.max(1, state.visited.length)} / {NODE_TOTAL}
+        </span>
+      </section>
+
+      <article className="prose">
+        {node.text.map((line, i) => (
+          <p key={i} className={line.startsWith("「") ? "say" : undefined}>
+            {line}
+          </p>
+        ))}
+      </article>
+
+      {node.puzzle ? (
+        <section className="puzzle">
+          <div className="puzzle-title">{node.puzzle.kind === "input" ? "密 码 锁" : "判 断"}</div>
+          <p className="puzzle-prompt">{node.puzzle.prompt}</p>
+          {node.puzzle.kind === "input" ? (
+            <div className="puzzle-input">
+              <input
+                value={input}
+                inputMode="numeric"
+                maxLength={node.puzzle.length ?? 4}
+                placeholder="····"
+                onChange={(e) => setInput(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter") submitPuzzle(input);
+                }}
+              />
+              <button onClick={() => submitPuzzle(input)}>确 认</button>
+            </div>
+          ) : (
+            <div className="puzzle-quiz">
+              {node.puzzle.options?.map((opt) => (
+                <button key={opt.key} onClick={() => submitPuzzle(opt.key)}>
+                  <span className="opt-key">{opt.key}</span>
+                  <span>{opt.text}</span>
+                </button>
+              ))}
+            </div>
+          )}
+        </section>
+      ) : null}
+
+      {visibleChoices.length > 0 ? (
+        <section className="choices">
+          {visibleChoices.map((choice, i) => {
+            const ok = isChoiceAvailable(state, choice);
+            return (
+              <button
+                key={choice.label}
+                className={`choice ${ok ? "" : "locked"}`}
+                onClick={() => pick(choice)}
+              >
+                <span className="c-idx">{String(i + 1).padStart(2, "0")}</span>
+                <span className="c-main">
+                  <span className="c-label">
+                    {choice.label}
+                    {choice.tag ? <span className="c-tag">{choice.tag}</span> : null}
+                  </span>
+                  {!ok ? <span className="c-lock">🔒 {choice.lockedHint ?? "还不满足条件"}</span> : null}
+                </span>
+              </button>
+            );
+          })}
+        </section>
+      ) : null}
+
+      {node.next ? (
+        <section className="choices">
+          <button className="choice continue" onClick={() => advance(settle(moveTo(state, STORY, node.next!)))}>
+            <span className="c-idx">→</span>
+            <span className="c-label">继续</span>
+          </button>
+        </section>
+      ) : null}
+
+      <footer className="bar">
+        <button className="bar-btn" onClick={openAd}>
+          <span className="bar-ico">▶</span>看广告 · 获取提示
+        </button>
+        <button className="bar-btn ghost" onClick={() => openSave("save")}>
+          存档
+        </button>
+        <button className="bar-btn ghost" onClick={undo}>
+          ← 回到上一步
+        </button>
+      </footer>
+
+      {toast ? <div className="toast">{toast}</div> : null}
+
+      {/* 线索本 */}
+      {modal === "clues" ? (
+        <div className="modal" onClick={(e) => e.target === e.currentTarget && setModal(null)}>
+          <div className="modal-box">
+            <h3 className="modal-title">线 索 本</h3>
+            {state.clues.length === 0 ? (
+              <p className="modal-sub">还没有任何线索。多看看，多问问。</p>
+            ) : (
+              <div className="clue-list">
+                {state.clues.map((id) => (
+                  <div key={id} className="clue-card">
+                    <h4>{CLUES[id].title}</h4>
+                    <p>
+                      {CLUES[id].body.split("\n").map((line, i) => (
+                        <span key={i}>
+                          {line}
+                          <br />
+                        </span>
+                      ))}
+                    </p>
+                  </div>
+                ))}
+              </div>
+            )}
+            <div className="modal-actions">
+              <button className="modal-btn" onClick={() => setModal(null)}>
+                关闭
+              </button>
+            </div>
+          </div>
+        </div>
+      ) : null}
+
+      {/* 存档 / 读档 */}
+      {modal === "save" ? (
+        <div className="modal" onClick={(e) => e.target === e.currentTarget && setModal(null)}>
+          <div className="modal-box">
+            <h3 className="modal-title">{saveMode === "save" ? "存 档" : "读 取 存 档"}</h3>
+            <p className="modal-sub">
+              {saveMode === "save"
+                ? "选择要写入的存档位 · 自动存档每走一步都会更新"
+                : "选择一个存档继续 · 自动存档是刚才那一局的进度"}
+            </p>
+            <div className="slot-list">
+              {(["auto", ...MANUAL_SLOTS] as const).map((id) => {
+                const slot: SaveSlot | undefined = saves[id];
+                const n = slot ? STORY[slot.state.nodeId] : null;
+                const title = n ? (n.ending ? `结局 · ${ENDINGS[n.ending].title}` : n.title) : "";
+                const armed = confirmSlot === id;
+                const isAuto = id === "auto";
+                return (
+                  <div
+                    key={id}
+                    className={`slot-item ${slot ? "" : "empty"} ${isAuto ? "is-auto" : ""} ${armed ? "armed" : ""}`}
+                    onClick={() => slotClick(id)}
+                  >
+                    <div className="slot-main">
+                      <div className="slot-name">
+                        {isAuto ? "自动存档" : `存档位 ${id.slice(1)}`}
+                        {armed ? (
+                          <span className="slot-tag danger">再点一次覆盖</span>
+                        ) : slot ? (
+                          <span className="slot-tag got">{title}</span>
+                        ) : (
+                          <span className="slot-tag">空</span>
+                        )}
+                      </div>
+                      <div className="slot-meta">
+                        {slot && n
+                          ? `第 ${n.chapter} 章 · ${n.place}　电量 ${Math.round(slot.state.power)}%　理智 ${Math.round(slot.state.sanity)}　线索 ${slot.state.clues.length}`
+                          : isAuto
+                            ? "开始游戏后自动记录每一步"
+                            : "还没有存档"}
+                      </div>
+                    </div>
+                    <div className="slot-side">
+                      <span className="slot-time">{slot ? formatTime(slot.at) : "--:--"}</span>
+                      {slot && !isAuto ? (
+                        <button
+                          className="slot-del"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            deleteSlot(id);
+                          }}
+                        >
+                          删除
+                        </button>
+                      ) : null}
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+            <div className="modal-actions">
+              <button className="modal-btn" onClick={() => setSaveMode(saveMode === "save" ? "load" : "save")}>
+                切到{saveMode === "save" ? "读档" : "存档"}
+              </button>
+              <button className="modal-btn" onClick={openCode}>
+                进度码
+              </button>
+              <button
+                className="modal-btn"
+                onClick={() => {
+                  if (!ending) writeSlot("auto", state);
+                  setModal(null);
+                  router.push("/");
+                }}
+              >
+                返回封面
+              </button>
+              <button className="modal-btn" onClick={() => setModal(null)}>
+                关闭
+              </button>
+            </div>
+          </div>
+        </div>
+      ) : null}
+
+      {/* 假广告 */}
+      {modal === "ad" ? (
+        <div className="modal">
+          <div className="modal-box ad-box">
+            <div className="ad-top">
+              <span>广告 · ADVERTISEMENT</span>
+              <span className="ad-flag">非会员</span>
+            </div>
+            <div className="ad-body">
+              <span className="ad-emoji">{AD_LIST[adIdx].icon}</span>
+              <div className="ad-title">{AD_LIST[adIdx].title}</div>
+              <div className="ad-desc" dangerouslySetInnerHTML={{ __html: AD_LIST[adIdx].desc }} />
+            </div>
+            <div className="ad-marquee">
+              <span>{AD_LIST[adIdx].tail}　·　{AD_LIST[adIdx].tail}　·　</span>
+            </div>
+            <div className="ad-progress">
+              <i style={{ width: `${Math.min(100, ((3 - adLeft) / 3) * 100)}%` }} />
+            </div>
+            <div className="ad-actions">
+              <button className={`ad-skip ${adLeft <= 0 ? "ready" : ""}`} disabled={adLeft > 0} onClick={finishAd}>
+                {adLeft > 0 ? `广告剩余 ${Math.ceil(adLeft)} 秒` : "关闭广告 · 领取提示"}
+              </button>
+              <button className="ad-vip" onClick={() => showToast("会员开通失败：余额 0.00 元，还差 18 元")}>
+                会员免广告
+              </button>
+            </div>
+          </div>
+        </div>
+      ) : null}
+
+      {/* 提示卡 */}
+      {modal === "hint" ? (
+        <div className="modal">
+          <div className="modal-box">
+            <h3 className="hint-title">广告播放完毕 · 提示已到账</h3>
+            <div className="hint-text">{hintText}</div>
+            <p className="hint-meta">
+              电量 +{AD_GAIN}%　已观看广告 {state.ads} 次　（其实你根本没看）
+            </p>
+            <div className="modal-actions">
+              <button className="modal-btn" onClick={() => setModal(null)}>
+                继续
+              </button>
+            </div>
+          </div>
+        </div>
+      ) : null}
+
+      {/* 进度码 */}
+      {modal === "code" ? (
+        <div className="modal" onClick={(e) => e.target === e.currentTarget && setModal(null)}>
+          <div className="modal-box">
+            <h3 className="modal-title">进 度 码</h3>
+            <p className="modal-sub">
+              复制这串字符，换电脑、换浏览器或换了地址后粘回来，图鉴和 3 个存档位都能带走。
+            </p>
+            <textarea
+              className="code-box"
+              spellCheck={false}
+              value={codeText}
+              onChange={(e) => setCodeText(e.target.value)}
+              onFocus={(e) => e.target.select()}
+            />
+            <div className="modal-actions">
+              <button className="modal-btn" onClick={copyCode}>
+                复 制
+              </button>
+              <button className="modal-btn" onClick={doImport}>
+                导入这段
+              </button>
+              <button className="modal-btn" onClick={() => setModal("save")}>
+                返 回
+              </button>
+            </div>
+          </div>
+        </div>
+      ) : null}
+    </main>
+  );
+}
+
+export default function GamePage() {
+  return (
+    <Suspense
+      fallback={
+        <main className="shell game">
+          <p className="lede">正在打开值班室的门…</p>
+        </main>
+      }
+    >
+      <GameBody />
+    </Suspense>
+  );
+}

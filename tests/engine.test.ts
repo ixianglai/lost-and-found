@@ -1,0 +1,348 @@
+import { describe, expect, it } from "vitest";
+import { CLUES, ENDINGS, STORY, START_NODE } from "@/lib/story";
+import {
+  AD_GAIN,
+  applyAd,
+  applyEffects,
+  choose,
+  createState,
+  failureOf,
+  isChoiceAvailable,
+  isChoiceVisible,
+  moveTo,
+  progressOf,
+  solvePuzzle,
+} from "@/lib/engine";
+import type { GameState, StoryNode } from "@/lib/types";
+
+function step(s: GameState, to: string): GameState {
+  const node = STORY[s.nodeId];
+  const choice = (node.choices ?? []).find((c) => c.to === to);
+  if (!choice) throw new Error(`节点 ${s.nodeId} 没有通向 ${to} 的选项`);
+  return choose(s, STORY, choice);
+}
+
+function next(s: GameState): GameState {
+  const to = STORY[s.nodeId].next;
+  if (!to) throw new Error(`节点 ${s.nodeId} 没有 next`);
+  return moveTo(s, STORY, to);
+}
+
+describe("状态与效果", () => {
+  it("初始状态为序章、满理智、电量 87、无线索", () => {
+    const s = createState();
+    expect(s.nodeId).toBe(START_NODE);
+    expect(s.sanity).toBe(100);
+    expect(s.power).toBe(87);
+    expect(s.clues).toEqual([]);
+    expect(s.ads).toBe(0);
+  });
+
+  it("线索去重，电量与理智夹在 0—100", () => {
+    let s = createState();
+    s = applyEffects(s, { clues: ["card"], sanity: 10, power: 10 });
+    s = applyEffects(s, { clues: ["card", "manual"], sanity: -300, power: -300 });
+    expect(s.clues).toEqual(["card", "manual"]);
+    expect(s.sanity).toBe(0);
+    expect(s.power).toBe(0);
+  });
+
+  it("进入节点会执行 enter 效果且 visited 不重复", () => {
+    let s = createState();
+    s = moveTo(s, STORY, "manual");
+    expect(s.clues).toContain("manual");
+    s = moveTo(s, STORY, "manual");
+    expect(s.visited.filter((v) => v === "manual")).toHaveLength(1);
+  });
+
+  it("每进入一个节点扣 1 点电，结局节点不扣电", () => {
+    let s = createState();
+    const before = s.power;
+    s = moveTo(s, STORY, "manual");
+    expect(s.power).toBe(before - 1);
+    const end = moveTo(s, STORY, "ending_handover");
+    expect(end.power).toBe(s.power);
+  });
+});
+
+describe("选项条件", () => {
+  it("没有黑伞时，把伞给他 不可选", () => {
+    const s = createState();
+    const give = STORY.knock.choices!.find((c) => c.to === "give")!;
+    expect(isChoiceAvailable(s, give)).toBe(false);
+  });
+
+  it("拿到黑伞后，把伞给他 可选", () => {
+    let s = createState();
+    s = moveTo(s, STORY, "locker3_deep");
+    expect(s.clues).toContain("umbrella");
+    const give = STORY.knock.choices!.find((c) => c.to === "give")!;
+    expect(isChoiceAvailable(s, give)).toBe(true);
+  });
+
+  it("理智低于 50 时，抢回借书卡 不可选", () => {
+    const s = { ...createState(), sanity: 40 };
+    const back = STORY.register13.choices!.find((c) => c.to === "holdback")!;
+    expect(isChoiceAvailable(s, back)).toBe(false);
+  });
+
+  it("选择不可用项时抛出异常", () => {
+    const s = createState();
+    const give = STORY.knock.choices!.find((c) => c.to === "give")!;
+    expect(() => choose(s, STORY, give)).toThrow(/选项不可用/);
+  });
+
+  it("隐藏结局选项只在看过 5 次广告后出现", () => {
+    const sub = STORY.final.choices!.find((c) => c.to === "ending_sub")!;
+    let s = createState();
+    expect(isChoiceVisible(s, sub)).toBe(false);
+    for (let i = 0; i < 5; i += 1) s = applyAd(s);
+    expect(s.flags.hintMaster).toBe(true);
+    expect(isChoiceVisible(s, sub)).toBe(true);
+    expect(isChoiceAvailable(s, sub)).toBe(true);
+  });
+
+  it("清点过失物后才出现 等 23:10 选项", () => {
+    const wait = STORY.desk.choices!.find((c) => c.to === "knock")!;
+    const s = createState();
+    expect(isChoiceAvailable(s, wait)).toBe(false);
+    expect(isChoiceAvailable({ ...s, flags: { stocked: true } }, wait)).toBe(true);
+  });
+});
+
+describe("谜题", () => {
+  it("密码错误时扣理智且留在原节点", () => {
+    const s = moveTo(createState(), STORY, "locker3");
+    const res = solvePuzzle(s, STORY, STORY.locker3, "1234");
+    expect(res.ok).toBe(false);
+    expect(res.state.nodeId).toBe("locker3");
+    expect(res.state.sanity).toBe(s.sanity - 5);
+    expect(res.message).toBe(STORY.locker3.puzzle!.failText);
+  });
+
+  it("密码 0427 解锁 3 号柜并拿到剧本线索", () => {
+    const s = moveTo(createState(), STORY, "locker3");
+    const res = solvePuzzle(s, STORY, STORY.locker3, " 0427 ");
+    expect(res.ok).toBe(true);
+    expect(res.state.nodeId).toBe("locker3_open");
+    expect(res.state.clues).toContain("script");
+    expect(res.state.flags.saw_script).toBe(true);
+  });
+
+  it("判断题选错扣理智，选 D 进入下一节点", () => {
+    const s = moveTo(createState(), STORY, "quiz_rule");
+    const wrong = solvePuzzle(s, STORY, STORY.quiz_rule, "A");
+    expect(wrong.ok).toBe(false);
+    expect(wrong.state.sanity).toBe(s.sanity - 5);
+    const right = solvePuzzle(s, STORY, STORY.quiz_rule, "d");
+    expect(right.ok).toBe(true);
+    expect(right.state.nodeId).toBe("quiz_ok");
+  });
+
+  it("答错导致理智归零时判定为失常结局", () => {
+    const s = { ...moveTo(createState(), STORY, "locker3"), sanity: 3 };
+    const res = solvePuzzle(s, STORY, STORY.locker3, "0000");
+    expect(res.state.sanity).toBe(0);
+    expect(failureOf(res.state)).toBe("ending_mad");
+  });
+});
+
+describe("失败判定与广告", () => {
+  it("电量归零判定为关机结局，理智归零判定为失常结局", () => {
+    expect(failureOf({ ...createState(), power: 0 })).toBe("ending_off");
+    expect(failureOf({ ...createState(), sanity: 0 })).toBe("ending_mad");
+    expect(failureOf(createState())).toBeNull();
+  });
+
+  it("看广告补电并计数，第 5 次解锁隐藏标记", () => {
+    let s = createState();
+    s = { ...s, power: 10 };
+    s = applyAd(s);
+    expect(s.power).toBe(10 + AD_GAIN);
+    expect(s.ads).toBe(1);
+    expect(s.flags.hintMaster).toBeUndefined();
+    for (let i = 0; i < 4; i += 1) s = applyAd(s);
+    expect(s.ads).toBe(5);
+    expect(s.flags.hintMaster).toBe(true);
+    expect(s.power).toBeLessThanOrEqual(100);
+  });
+
+  it("进度按已探索节点计算", () => {
+    const s = { ...createState(), visited: ["start", "manual"] };
+    expect(progressOf(s, 10)).toBe(20);
+    expect(progressOf(s, 2)).toBe(100);
+  });
+});
+
+describe("结局可达性", () => {
+  it("真结局：拿到黑伞并在 00:00 把伞还给他", () => {
+    let s = createState();
+    s = step(s, "manual");
+    s = next(s);
+    s = step(s, "inventory");
+    s = step(s, "envelope");
+    s = step(s, "holdback");
+    s = step(s, "oldlog");
+    s = step(s, "desk");
+    s = step(s, "knock");
+    s = step(s, "ask");
+    s = step(s, "refuse");
+    s = next(s);
+    s = solvePuzzle(s, STORY, STORY.locker3, "0427").state;
+    s = step(s, "locker3_deep");
+    s = step(s, "umbrella_take");
+    s = step(s, "door2");
+    s = step(s, "give");
+    s = step(s, "desk2");
+    s = step(s, "final");
+    s = step(s, "ending_true");
+    expect(s.nodeId).toBe("ending_true");
+    expect(s.power).toBeGreaterThan(0);
+    expect(s.sanity).toBeGreaterThan(0);
+  });
+
+  it("坏结局：登记第 13 件", () => {
+    let s = createState();
+    s = step(s, "inventory");
+    s = step(s, "envelope");
+    s = step(s, "register13");
+    s = step(s, "ending_thirteenth");
+    expect(STORY[s.nodeId].ending).toBe("thirteenth");
+  });
+
+  it("假结局：拿着剧本等林晚", () => {
+    let s = createState();
+    s = step(s, "inventory");
+    s = step(s, "envelope");
+    s = step(s, "holdback");
+    s = step(s, "desk");
+    s = step(s, "knock");
+    s = step(s, "refuse");
+    s = next(s);
+    s = solvePuzzle(s, STORY, STORY.locker3, "0427").state;
+    s = step(s, "final");
+    s = step(s, "ending_false");
+    expect(STORY[s.nodeId].ending).toBe("false");
+  });
+
+  it("普通结局：交班", () => {
+    let s = createState();
+    s = step(s, "inventory");
+    s = step(s, "desk");
+    s = step(s, "knock");
+    s = step(s, "refuse");
+    s = next(s);
+    s = solvePuzzle(s, STORY, STORY.locker3, "0427").state;
+    s = step(s, "final");
+    s = step(s, "ending_handover");
+    expect(STORY[s.nodeId].ending).toBe("handover");
+  });
+
+  it("隐藏结局：看过 5 次广告后接过值班章", () => {
+    let s = createState();
+    s = step(s, "inventory");
+    s = step(s, "desk");
+    s = step(s, "knock");
+    s = step(s, "refuse");
+    s = next(s);
+    s = solvePuzzle(s, STORY, STORY.locker3, "0427").state;
+    s = step(s, "final");
+    for (let i = 0; i < 5; i += 1) s = applyAd(s);
+    s = step(s, "ending_sub");
+    expect(STORY[s.nodeId].ending).toBe("sub");
+  });
+});
+
+describe("剧情完整性", () => {
+  const nodes = Object.values(STORY);
+
+  it("所有节点 id 与键名一致", () => {
+    nodes.forEach((n) => expect(n.id).toBe(Object.keys(STORY).find((k) => STORY[k] === n)));
+  });
+
+  it("所有跳转目标都存在", () => {
+    const missing: string[] = [];
+    nodes.forEach((node) => {
+      (node.choices ?? []).forEach((c) => {
+        if (!STORY[c.to]) missing.push(`${node.id}->${c.to}`);
+      });
+      if (node.next && !STORY[node.next]) missing.push(`${node.id}->${node.next}`);
+      if (node.puzzle && !STORY[node.puzzle.successTo]) missing.push(`${node.id}->${node.puzzle.successTo}`);
+    });
+    expect(missing).toEqual([]);
+  });
+
+  it("非结局节点都有出口，不会卡死", () => {
+    const dead = nodes
+      .filter((n) => !n.ending)
+      .filter((n) => !(n.choices && n.choices.length) && !n.next && !n.puzzle)
+      .map((n) => n.id);
+    expect(dead).toEqual([]);
+  });
+
+  it("所有节点都能从序章到达", () => {
+    const seen = new Set<string>([START_NODE]);
+    const queue: StoryNode[] = [STORY[START_NODE]];
+    while (queue.length) {
+      const node = queue.shift()!;
+      const targets: string[] = [];
+      (node.choices ?? []).forEach((c) => targets.push(c.to));
+      if (node.next) targets.push(node.next);
+      if (node.puzzle) targets.push(node.puzzle.successTo);
+      targets.forEach((t) => {
+        if (!seen.has(t) && STORY[t]) {
+          seen.add(t);
+          queue.push(STORY[t]);
+        }
+      });
+    }
+    // 关机 / 失常 两个结局由数值归零触发，不在剧情图的边里
+    expect(seen.size).toBe(nodes.length - 2);
+    expect(seen.has("ending_off")).toBe(false);
+    expect(seen.has("ending_mad")).toBe(false);
+  });
+
+  it("7 个结局均有对应节点与文案", () => {
+    const keys = Object.keys(ENDINGS);
+    expect(keys).toHaveLength(7);
+    const nodeEndings = nodes.map((n) => n.ending).filter(Boolean) as string[];
+    keys.forEach((k) => {
+      expect(nodeEndings).toContain(k);
+      expect(ENDINGS[k as keyof typeof ENDINGS].text.length).toBeGreaterThan(0);
+    });
+  });
+
+  it("线索 6 条，且都能在剧情中获得", () => {
+    expect(Object.keys(CLUES)).toHaveLength(6);
+    const gained = new Set<string>();
+    nodes.forEach((n) => {
+      (n.enter?.clues ?? []).forEach((c) => gained.add(c));
+      (n.puzzle?.successEffects?.clues ?? []).forEach((c) => gained.add(c));
+      (n.choices ?? []).forEach((c) => (c.effects?.clues ?? []).forEach((x) => gained.add(x)));
+    });
+    Object.keys(CLUES).forEach((c) => expect(gained.has(c)).toBe(true));
+  });
+
+  it("选项引用的线索与标记都在剧情中有出处", () => {
+    const clues = new Set<string>();
+    const flags = new Set<string>(["hintMaster"]); // 由广告系统写入
+    nodes.forEach((n) => {
+      (n.enter?.clues ?? []).forEach((c) => clues.add(c));
+      (n.enter?.flags ?? []).forEach((f) => flags.add(f));
+      (n.choices ?? []).forEach((c) => {
+        (c.effects?.clues ?? []).forEach((x) => clues.add(x));
+        (c.effects?.flags ?? []).forEach((x) => flags.add(x));
+      });
+    });
+    const bad: string[] = [];
+    nodes.forEach((n) => {
+      (n.choices ?? []).forEach((c) => {
+        (c.if?.clues ?? []).forEach((x) => clues.has(x) || bad.push(`${n.id}: clue ${x}`));
+        (c.if?.flags ?? []).forEach((x) => flags.has(x) || bad.push(`${n.id}: flag ${x}`));
+        (c.hideIf?.flags ?? []).forEach((x) => flags.has(x) || bad.push(`${n.id}: hideIf ${x}`));
+        (c.onlyIf?.flags ?? []).forEach((x) => flags.has(x) || bad.push(`${n.id}: onlyIf ${x}`));
+      });
+    });
+    expect(bad).toEqual([]);
+  });
+});

@@ -1,0 +1,60 @@
+"use client";
+
+import Link from "next/link";
+import { useEffect, useState } from "react";
+import { CLUES, ENDINGS, STORY } from "@/lib/story";
+import { readAlbum, readSaves } from "@/lib/save";
+
+const NODE_TOTAL = Object.keys(STORY).length;
+const CLUE_TOTAL = Object.keys(CLUES).length;
+const ENDING_TOTAL = Object.keys(ENDINGS).length;
+const PUZZLE_TOTAL = Object.values(STORY).filter((n) => n.puzzle).length;
+
+export default function HomePage() {
+  const [unlocked, setUnlocked] = useState(0);
+  const [hasSave, setHasSave] = useState(false);
+
+  useEffect(() => {
+    setUnlocked(readAlbum().length);
+    setHasSave(!!readSaves().auto);
+  }, []);
+
+  return (
+    <main className="shell home">
+      <div className="home-bg" aria-hidden />
+      <header className="home-head">
+        <p className="kicker">C1 · 校园怪谈 / 分支解谜</p>
+        <h1>
+          失物招领处<span className="accent">· 夜班</span>
+        </h1>
+        <div className="home-en">L O S T &nbsp; &amp; &nbsp; F O U N D</div>
+        <p className="lede">
+          20:00，你替学姐值夜班。桌上摊着一摞没人领走的失物，柜子最里面压着一个没有编号的信封。
+          信封里是一张借书卡——照片是你，姓名是你，只有日期写着：明天。
+        </p>
+        <div className="home-actions">
+          <Link className="btn primary" href="/game">
+            开始游戏
+          </Link>
+          <Link className={`btn ${hasSave ? "" : "dim"}`} href="/game?continue=1">
+            继续上次
+          </Link>
+          <Link className="btn ghost" href="/gallery">
+            结局图鉴 <em>{unlocked}/{ENDING_TOTAL}</em>
+          </Link>
+        </div>
+        <ul className="home-stats">
+          <li><b>{NODE_TOTAL}</b> 个剧情节点</li>
+          <li><b>{CLUE_TOTAL}</b> 条线索</li>
+          <li><b>{PUZZLE_TOTAL}</b> 道谜题</li>
+          <li><b>{ENDING_TOTAL}</b> 个结局</li>
+        </ul>
+      </header>
+
+      <section className="home-foot">
+        <p>文字向分支叙事 · 电量与理智双数值 · 自动存档 + 3 个手动存档位 · 本地运行，无网络依赖</p>
+        <p className="home-tip">提示：底栏的「看广告」是整活，点完真的给提示。</p>
+      </section>
+    </main>
+  );
+}

@@ -1,0 +1,79 @@
+"use client";
+
+import Link from "next/link";
+import { useSearchParams } from "next/navigation";
+import { Suspense, useEffect, useState } from "react";
+import { ENDINGS } from "@/lib/story";
+import { formatTime, readAlbum, readAlbumMeta } from "@/lib/save";
+
+function GalleryBody() {
+  const params = useSearchParams();
+  const [unlocked, setUnlocked] = useState<string[]>([]);
+  const [meta, setMeta] = useState<Record<string, number>>({});
+
+  useEffect(() => {
+    const demo = params.get("u");
+    if (demo) {
+      setUnlocked(demo.split(",").filter((k) => k in ENDINGS));
+      setMeta({});
+      return;
+    }
+    setUnlocked(readAlbum());
+    setMeta(readAlbumMeta());
+  }, [params]);
+
+  const total = Object.keys(ENDINGS).length;
+
+  return (
+    <main className="shell gallery">
+      <header className="page-head">
+        <p className="kicker">结局图鉴</p>
+        <h1>
+          已解锁 <span className="accent">{unlocked.length}</span> / {total}
+        </h1>
+        <p className="lede">结局只记录在本地，不会上传。同一台设备上会一直保留，也可以用进度码带走。</p>
+      </header>
+
+      <section className="gallery-grid">
+        {Object.entries(ENDINGS).map(([key, value]) => {
+          const open = unlocked.includes(key);
+          const when = open && meta[key] ? formatTime(meta[key]) : "";
+          return (
+            <article key={key} className={`ending-card ${open ? "open" : "locked"}`}>
+              <div className="ending-card-top">
+                <span className="ending-code">{value.code}</span>
+                <span className={`grade grade-${value.grade.toLowerCase()}`}>{value.grade}</span>
+              </div>
+              <h3>{open ? value.title : "？？？"}</h3>
+              <p>{open ? value.desc : "还有一件失物没有领走。"}</p>
+              {when ? <span className="ending-when">{when} 解锁</span> : null}
+            </article>
+          );
+        })}
+      </section>
+
+      <div className="page-actions">
+        <Link className="btn" href="/">
+          返回封面
+        </Link>
+        <Link className="btn primary" href="/game">
+          再走一遍
+        </Link>
+      </div>
+    </main>
+  );
+}
+
+export default function GalleryPage() {
+  return (
+    <Suspense
+      fallback={
+        <main className="shell gallery">
+          <p className="lede">正在翻开图鉴…</p>
+        </main>
+      }
+    >
+      <GalleryBody />
+    </Suspense>
+  );
+}

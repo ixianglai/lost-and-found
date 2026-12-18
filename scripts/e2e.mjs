@@ -1,0 +1,135 @@
+import { chromium } from "playwright-core";
+
+const EXE = process.env.EDGE_PATH || "C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe";
+const BASE = process.env.BASE_URL || "http://localhost:3200";
+
+const browser = await chromium.launch({ executablePath: EXE, headless: true });
+const ctx = await browser.newContext({ viewport: { width: 1280, height: 900 } });
+const page = await ctx.newPage();
+
+const errors = [];
+page.on("pageerror", (e) => errors.push("pageerror: " + e.message));
+page.on("console", (m) => {
+  if (m.type() === "error") errors.push("console: " + m.text());
+});
+
+let failed = 0;
+function check(cond, label) {
+  if (cond) console.log("  ✓ " + label);
+  else {
+    failed += 1;
+    console.log("  ✗ " + label);
+  }
+}
+
+async function pick(text) {
+  const btn = page.locator("button.choice", { hasText: text }).first();
+  await btn.waitFor({ state: "visible", timeout: 6000 });
+  await btn.click();
+  await page.waitForTimeout(140);
+}
+
+async function title() {
+  return (await page.locator(".scene-head h2").textContent())?.trim() ?? "";
+}
+
+async function run() {
+  console.log("— 1. 主线：真结局 —");
+  await page.goto(BASE + "/");
+  await page.getByRole("link", { name: /开始游戏/ }).click();
+  await page.waitForURL(/\/game/);
+  await page.locator(".scene-head h2").waitFor();
+  check((await title()) === "夜班", "进入序章「夜班」");
+
+  await pick("先翻《值班手册》");
+  check((await title()) === "三条规矩", "手册 → 三条规矩");
+  await pick("继续");
+  await pick("清点今天的失物");
+  check((await title()) === "十三件", "清点失物");
+  await pick("打开信封");
+  check((await title()) === "借书卡", "打开信封 → 借书卡");
+  await pick("不登记，放回信封");
+  check((await title()) === "放回去", "不登记 → 放回去");
+  await pick("翻翻以前的登记表");
+  check((await title()) === "2003", "翻旧登记表");
+  await pick("把表放回去");
+  await pick("等 23:10");
+  check((await title()) === "23:10", "等到 23:10");
+  await pick("问他是哪一级的");
+  check((await title()) === "2003 级", "询问学号 → 2003 级");
+  await pick("关门");
+  check((await title()) === "关门", "关门 → 关门");
+  await pick("继续");
+  check((await title()) === "3 号柜", "继续 → 3 号柜密码锁");
+  await page.locator(".puzzle-input input").fill("0427");
+  await page.locator(".puzzle-input button").click();
+  await page.waitForTimeout(400);
+  check((await title()) === "夜间剧本", "输入 0427 解锁 3 号柜");
+  await pick("看看柜子最里面");
+  check((await title()) === "暗格", "暗格 → 黑伞");
+  await pick("把伞拿出来");
+  await pick("拿着伞去门口");
+  check((await title()) === "门外", "门外 → 陈默");
+  await pick("把伞递给他");
+  check((await title()) === "还伞", "还伞");
+  await pick("回到值班台");
+  await pick("等到 00:00");
+  check((await title()) === "00:00", "到达 00:00");
+  await pick("把黑伞递给他");
+
+  await page.locator(".ending-screen").waitFor();
+  const code = (await page.locator(".ending-code-big").textContent())?.trim();
+  const name = (await page.locator(".ending-title").textContent())?.trim();
+  check(code === "END 07" && name === "物归原主", `真结局 = ${code} / ${name}`);
+
+  console.log("— 2. 图鉴记录 —");
+  await page.getByRole("link", { name: /查看图鉴/ }).click();
+  await page.waitForURL(/\/gallery/);
+  await page.locator(".gallery-grid").waitFor();
+  const head = (await page.locator(".page-head h1").textContent()) || "";
+  check(/已解锁/.test(head) && /1/.test(head), `图鉴显示已解锁 1 个：${head.replace(/\s+/g, " ").trim()}`);
+
+  console.log("— 3. 条件门控：缺伞时选项锁定并说明原因 —");
+  await page.goto(BASE + "/game?node=knock");
+  await page.locator(".scene-head h2").waitFor();
+  const locked = page.locator("button.choice.locked", { hasText: "把伞给他" }).first();
+  await locked.waitFor({ state: "visible" });
+  const lockText = (await locked.textContent()) || "";
+  check(lockText.includes("需要：2003 年那把黑伞"), "锁定选项显示缺少的物品");
+
+  console.log("— 4. 存档 / 读档 —");
+  await page.goto(BASE + "/game");
+  await page.locator(".scene-head h2").waitFor();
+  await pick("先翻《值班手册》");
+  await page.locator(".bar-right button.mini", { hasText: "存档" }).click();
+  await page.locator(".slot-item").nth(1).click();
+  await page.waitForTimeout(250);
+  const slotTag = (await page.locator(".slot-item").nth(1).textContent()) || "";
+  check(slotTag.includes("三条规矩"), "写入存档位 1 并显示标题");
+  await page.locator(".modal-btn", { hasText: "关闭" }).click();
+  await page.goto(BASE + "/");
+  await page.getByRole("link", { name: /继续上次/ }).click();
+  await page.waitForURL(/continue=1/);
+  await page.locator(".scene-head h2").waitFor();
+  check((await title()) === "三条规矩", "继续上次读回自动存档");
+
+  console.log("— 5. 整活广告给提示并补电 —");
+  await page.goto(BASE + "/game");
+  await page.locator(".scene-head h2").waitFor();
+  const before = Number((await page.locator(".meter-num").first().textContent()) || "0");
+  await page.locator(".bar-btn", { hasText: "看广告" }).click();
+  await page.locator(".ad-skip.ready").waitFor({ state: "visible", timeout: 8000 });
+  await page.locator(".ad-skip").click();
+  await page.locator(".hint-text").waitFor({ state: "visible", timeout: 4000 });
+  const after = Number((await page.locator(".meter-num").first().textContent()) || "0");
+  check(after > before, `提示卡弹出，电量 ${before} → ${after}`);
+  await page.locator(".modal-btn", { hasText: "继续" }).click();
+
+  console.log("— 6. 无控制台报错 —");
+  check(errors.length === 0, errors.length ? errors.join(" | ") : "没有 pageerror / console.error");
+}
+
+await run();
+await browser.close();
+console.log(failed ? `\n❌ 失败 ${failed} 项` : "\n✅ 全部通过");
+process.exit(failed ? 1 : 0);
