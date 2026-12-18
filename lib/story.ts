@@ -442,8 +442,8 @@ export const STORY: Record<string, StoryNode> = {
       "只有一串湿脚印，从门口一直延伸到 3 号柜前面。",
       "脚印是朝里的，不是朝外的。",
     ],
-    next: "locker3",
-    hint: "脚印通向 3 号柜。密码就藏在你已经看过的东西里。",
+    next: "desk2",
+    hint: "脚印通向 3 号柜。先回值班台，等 00:00。",
   },
 
   desk2: {
@@ -454,14 +454,21 @@ export const STORY: Record<string, StoryNode> = {
     time: "23:20",
     text: [
       "值班台。钟走到了 23:20。",
-      "3 号柜就在走廊尽头，锁孔里透出一点很淡的光。",
+      "走廊尽头，3 号柜的柜门虚掩着，里面透出一点很淡的光。",
     ],
     choices: [
-      { label: "去开 3 号柜", to: "locker3" },
+      { label: "回 3 号柜前", to: "locker3_open" },
+      {
+        label: "拿着伞去门口",
+        to: "door2",
+        if: { clues: ["umbrella"] },
+        hideIf: { flags: ["gave_umbrella"] },
+        lockedHint: "需要：2003 年那把黑伞",
+      },
       { label: "去保安室找老陈", to: "guard" },
       { label: "等到 00:00", to: "final" },
     ],
-    hint: "先去开 3 号柜，再去保安室问问老陈。",
+    hint: "先去保安室问问老陈；拿到伞的话，也可以去门口看看。",
   },
 
   guard: {
@@ -476,7 +483,7 @@ export const STORY: Record<string, StoryNode> = {
     ],
     enter: { clues: ["guard"] },
     choices: [
-      { label: "问那把伞的来历", to: "guard2" },
+      { label: "问那把伞的来历", to: "guard2", hideIf: { flags: ["asked_guard"] } },
       { label: "回值班室", to: "desk2" },
     ],
     hint: "多问一句，老陈知道的不止这些。",
@@ -493,6 +500,7 @@ export const STORY: Record<string, StoryNode> = {
       "老陈吸了口面：「小伙子，你学号尾号多少来着？」",
       "你没回答。",
     ],
+    enter: { flags: ["asked_guard"] },
     next: "desk2",
     hint: "2003 年、4 月 27 日、学号 20030427——这些数字都在说同一件事。",
   },
@@ -536,8 +544,8 @@ export const STORY: Record<string, StoryNode> = {
     ],
     enter: { clues: ["script"], flags: ["saw_script"] },
     choices: [
-      { label: "看看柜子最里面", to: "locker3_deep" },
-      { label: "翻到手册最后一页核对", to: "quiz_rule" },
+      { label: "看看柜子最里面", to: "locker3_deep", hideIf: { flags: ["found_umbrella"] } },
+      { label: "翻到手册最后一页核对", to: "quiz_rule", hideIf: { flags: ["know_rule"] } },
       { label: "拿着稿子去等林晚", to: "final" },
     ],
     hint: "柜子最里面还有一格暗格；另外，手册第一页只有三条规矩。",

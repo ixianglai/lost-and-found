@@ -75,7 +75,7 @@ lost-and-found/
 │   ├── story.ts           # 剧情数据：CLUES / ENDINGS / STORY（纯数据）
 │   ├── engine.ts          # 纯函数引擎：效果、条件、谜题、失败判定、广告
 │   └── save.ts            # 存档槽、图鉴并集、进度码
-├── tests/engine.test.ts   # 33 个单元测试
+├── tests/engine.test.ts   # 36 个单元测试
 ├── scripts/e2e.mjs        # 端到端测试（需先启动服务）
 └── docs/                  # 预览截图
 ```
@@ -86,7 +86,7 @@ lost-and-found/
 
 - **剧情节点表**：正文、选项（含 `if` 条件 / `lockedHint` 锁定原因 / `hideIf` 隐藏 / `onlyIf` 仅条件满足时出现）、谜题、进入效果、结局标记。
 - **游戏状态对象**：只记录 `nodeId / clues / flags / power / visited / ads / undoCount`。读档只需保存状态对象，新增剧情不影响旧存档。
-- **交叉验证**：`tests/engine.test.ts` 会检查所有跳转目标存在、非结局节点都有出口、全部节点可达、选项引用的线索与标记都有出处。
+- **交叉验证**：`tests/engine.test.ts` 会检查所有跳转目标存在、非结局节点都有出口、全部节点可达、选项引用的线索与标记都有出处，并检查打开 3 号柜后任何路径都不会再回到密码锁（无死循环）。
 
 ## 五、运行
 
@@ -100,7 +100,7 @@ npm run start        # 跑生产包 http://localhost:3200
 ### 测试
 
 ```bash
-npm run test         # Vitest：33 个单元测试
+npm run test         # Vitest：36 个单元测试
 npm run start        # 另开一个终端启动服务
 npm run e2e          # 端到端：走完真结局、图鉴、门控、存档、广告
 ```

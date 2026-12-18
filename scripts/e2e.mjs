@@ -127,6 +127,23 @@ async function run() {
   check(after > before, `提示卡弹出，电量 ${before} → ${after}`);
   await page.locator(".modal-btn", { hasText: "继续" }).click();
 
+  console.log("— 5b. 开柜后不再重复要求输入 0427（无循环）—");
+  await page.goto(BASE + "/game?node=locker3&clues=oldlog,card,manual&power=90");
+  await page.locator(".puzzle-input input").waitFor();
+  await page.locator(".puzzle-input input").fill("0427");
+  await page.locator(".puzzle-input button").click();
+  await page.waitForTimeout(300);
+  await pick("看看柜子最里面");
+  check((await title()) === "暗格", "查看柜子最里面 → 暗格");
+  await pick("关上柜门");
+  check((await title()) === "23:20", "关上柜门 → 23:20 值班台");
+  check((await page.locator("button.choice", { hasText: "去开 3 号柜" }).count()) === 0, "值班台不再出现「去开 3 号柜」");
+  check((await page.locator(".puzzle-input").count()) === 0, "没有再次弹出密码锁");
+  await pick("回 3 号柜前");
+  check((await title()) === "夜间剧本", "回 3 号柜前 → 直接看到已打开的柜子，不要求密码");
+  await pick("拿着稿子去等林晚");
+  check((await title()) === "00:00", "可以从柜子继续推进到 00:00");
+
   console.log("— 6. 无控制台报错 —");
   check(errors.length === 0, errors.length ? errors.join(" | ") : "没有 pageerror / console.error");
 }

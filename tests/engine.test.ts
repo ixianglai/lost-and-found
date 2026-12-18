@@ -338,6 +338,42 @@ describe("剧情完整性", () => {
     expect(seen.has("ending_mad")).toBe(true);
   });
 
+  it("打开 3 号柜之后，任何路径都不会再回到密码锁（无死循环）", () => {
+    const seen = new Set<string>(["locker3_open"]);
+    const queue: StoryNode[] = [STORY.locker3_open];
+    while (queue.length) {
+      const node = queue.shift()!;
+      const targets: string[] = [];
+      (node.choices ?? []).forEach((c) => targets.push(c.to));
+      if (node.next) targets.push(node.next);
+      if (node.puzzle) targets.push(node.puzzle.successTo);
+      targets.forEach((t) => {
+        if (!seen.has(t) && STORY[t]) {
+          seen.add(t);
+          queue.push(STORY[t]);
+        }
+      });
+    }
+    expect(seen.has("locker3")).toBe(false);
+    expect(seen.has("final")).toBe(true);
+  });
+
+  it("拿过黑伞后不再显示暗格，核对过规矩后不再显示判断题", () => {
+    const deep = STORY.locker3_open.choices!.find((c) => c.to === "locker3_deep")!;
+    const quiz = STORY.locker3_open.choices!.find((c) => c.to === "quiz_rule")!;
+    const s = createState();
+    expect(isChoiceVisible(s, deep)).toBe(true);
+    expect(isChoiceVisible(s, quiz)).toBe(true);
+    expect(isChoiceVisible({ ...s, flags: { found_umbrella: true } }, deep)).toBe(false);
+    expect(isChoiceVisible({ ...s, flags: { know_rule: true } }, quiz)).toBe(false);
+  });
+
+  it("23:20 值班台不再通往密码锁，只通往已打开的 3 号柜", () => {
+    const targets = (STORY.desk2.choices ?? []).map((c) => c.to);
+    expect(targets).not.toContain("locker3");
+    expect(targets).toContain("locker3_open");
+  });
+
   it("7 个结局均有对应节点与文案", () => {
     const keys = Object.keys(ENDINGS);
     expect(keys).toHaveLength(7);
