@@ -13,13 +13,11 @@ export interface Effects {
   clues?: ClueId[];
   flags?: string[];
   power?: number;
-  sanity?: number;
 }
 
 export interface Condition {
   clues?: ClueId[];
   flags?: string[];
-  sanityMin?: number;
 }
 
 export interface Choice {
@@ -44,7 +42,7 @@ export interface Puzzle {
   options?: PuzzleOption[];
   answer: string;
   failText: string;
-  failSanity?: number;
+  failPower?: number;
   successText: string;
   successTo: string;
   successEffects?: Effects;
@@ -71,7 +69,6 @@ export interface GameState {
   clues: ClueId[];
   flags: Record<string, boolean>;
   power: number;
-  sanity: number;
   visited: string[];
   ads: number;
   undoCount: number;

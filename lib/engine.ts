@@ -1,10 +1,10 @@
-import type { Choice, Effects, GameState, Puzzle, StoryNode } from "./types";
+import type { Choice, Condition, Effects, GameState, Puzzle, StoryNode } from "./types";
 import { START_NODE } from "./story";
 
 export const MAX_POWER = 100;
-export const MAX_SANITY = 100;
 export const START_POWER = 87;
 export const NODE_COST = 1;
+export const PUZZLE_FAIL_COST = 6;
 export const AD_GAIN = 6;
 export const HINT_MASTER_AT = 5;
 
@@ -14,7 +14,6 @@ export function createState(): GameState {
     clues: [],
     flags: {},
     power: START_POWER,
-    sanity: MAX_SANITY,
     visited: [START_NODE],
     ads: 0,
     undoCount: 0,
@@ -38,15 +37,13 @@ export function applyEffects(state: GameState, effects?: Effects): GameState {
     clues: [...clues],
     flags,
     power: clamp(state.power + (effects.power ?? 0), MAX_POWER),
-    sanity: clamp(state.sanity + (effects.sanity ?? 0), MAX_SANITY),
   };
 }
 
-export function meetsCondition(state: GameState, condition?: { clues?: string[]; flags?: string[]; sanityMin?: number }): boolean {
+export function meetsCondition(state: GameState, condition?: Condition): boolean {
   if (!condition) return true;
-  if (condition.clues && !condition.clues.every((c) => state.clues.includes(c as GameState["clues"][number]))) return false;
+  if (condition.clues && !condition.clues.every((c) => state.clues.includes(c))) return false;
   if (condition.flags && !condition.flags.every((f) => state.flags[f])) return false;
-  if (typeof condition.sanityMin === "number" && state.sanity < condition.sanityMin) return false;
   return true;
 }
 
@@ -93,7 +90,7 @@ export function solvePuzzle(
   if (!ok) {
     return {
       ok: false,
-      state: applyEffects(state, { sanity: -(puzzle.failSanity ?? 5) }),
+      state: applyEffects(state, { power: -(puzzle.failPower ?? PUZZLE_FAIL_COST) }),
       message: puzzle.failText,
     };
   }
@@ -101,8 +98,7 @@ export function solvePuzzle(
   return { ok: true, state: moveTo(next, nodes, puzzle.successTo), message: puzzle.successText };
 }
 
-export function failureOf(state: GameState): "ending_off" | "ending_mad" | null {
-  if (state.sanity <= 0) return "ending_mad";
+export function failureOf(state: GameState): "ending_off" | null {
   if (state.power <= 0) return "ending_off";
   return null;
 }

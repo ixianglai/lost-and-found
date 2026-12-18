@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { CLUES, ENDINGS, STORY, START_NODE } from "@/lib/story";
 import {
   AD_GAIN,
+  PUZZLE_FAIL_COST,
   applyAd,
   applyEffects,
   choose,
@@ -29,22 +30,22 @@ function next(s: GameState): GameState {
 }
 
 describe("状态与效果", () => {
-  it("初始状态为序章、满理智、电量 87、无线索", () => {
+  it("初始状态为序章、电量 87、无线索", () => {
     const s = createState();
     expect(s.nodeId).toBe(START_NODE);
-    expect(s.sanity).toBe(100);
     expect(s.power).toBe(87);
     expect(s.clues).toEqual([]);
     expect(s.ads).toBe(0);
   });
 
-  it("线索去重，电量与理智夹在 0—100", () => {
+  it("线索去重，电量夹在 0—100", () => {
     let s = createState();
-    s = applyEffects(s, { clues: ["card"], sanity: 10, power: 10 });
-    s = applyEffects(s, { clues: ["card", "manual"], sanity: -300, power: -300 });
+    s = applyEffects(s, { clues: ["card"], power: 10 });
+    s = applyEffects(s, { clues: ["card", "manual"], power: -300 });
     expect(s.clues).toEqual(["card", "manual"]);
-    expect(s.sanity).toBe(0);
     expect(s.power).toBe(0);
+    s = applyEffects(s, { power: 500 });
+    expect(s.power).toBe(100);
   });
 
   it("进入节点会执行 enter 效果且 visited 不重复", () => {
@@ -80,10 +81,11 @@ describe("选项条件", () => {
     expect(isChoiceAvailable(s, give)).toBe(true);
   });
 
-  it("理智低于 50 时，抢回借书卡 不可选", () => {
-    const s = { ...createState(), sanity: 40 };
+  it("登记第 13 件后，仍可把借书卡抢回来（代价是 10 点电）", () => {
+    const before = moveTo(createState(), STORY, "register13");
+    expect(before.power).toBe(87 - 10 - 1);
     const back = STORY.register13.choices!.find((c) => c.to === "holdback")!;
-    expect(isChoiceAvailable(s, back)).toBe(false);
+    expect(isChoiceAvailable(before, back)).toBe(true);
   });
 
   it("选择不可用项时抛出异常", () => {
@@ -110,13 +112,48 @@ describe("选项条件", () => {
   });
 });
 
+describe("明显有问题的选项代价更高", () => {
+  it("撕下 2003 年登记表那一页：额外扣 10 点电", () => {
+    const before = moveTo(createState(), STORY, "oldlog");
+    const after = step(before, "tear");
+    expect(after.nodeId).toBe("tear");
+    expect(after.power).toBe(before.power - 10 - 1);
+  });
+
+  it("去走廊看人影：门口 -6，走过去再 -10", () => {
+    let s = moveTo(createState(), STORY, "door");
+    expect(s.power).toBe(87 - 6 - 1);
+    const atDoor = s.power;
+    s = step(s, "figure");
+    expect(s.power).toBe(atDoor - 10 - 1);
+  });
+
+  it("拍照发给林晚 -8，给林晚发消息 -5", () => {
+    const s = moveTo(createState(), STORY, "photo");
+    expect(s.power).toBe(87 - 8 - 1);
+    const m = moveTo(createState(), STORY, "msg");
+    expect(m.power).toBe(87 - 5 - 1);
+  });
+
+  it("在走廊蹲下去碰那滩水，直接进入失常结局", () => {
+    let s = createState();
+    s = step(s, "inventory");
+    s = step(s, "envelope");
+    s = step(s, "holdback");
+    s = step(s, "door");
+    s = step(s, "figure");
+    s = step(s, "ending_mad");
+    expect(STORY[s.nodeId].ending).toBe("mad");
+  });
+});
+
 describe("谜题", () => {
-  it("密码错误时扣理智且留在原节点", () => {
+  it("密码错误时扣电且留在原节点", () => {
     const s = moveTo(createState(), STORY, "locker3");
     const res = solvePuzzle(s, STORY, STORY.locker3, "1234");
     expect(res.ok).toBe(false);
     expect(res.state.nodeId).toBe("locker3");
-    expect(res.state.sanity).toBe(s.sanity - 5);
+    expect(res.state.power).toBe(s.power - PUZZLE_FAIL_COST);
     expect(res.message).toBe(STORY.locker3.puzzle!.failText);
   });
 
@@ -129,29 +166,29 @@ describe("谜题", () => {
     expect(res.state.flags.saw_script).toBe(true);
   });
 
-  it("判断题选错扣理智，选 D 进入下一节点", () => {
+  it("判断题选错扣电，选 D 进入下一节点", () => {
     const s = moveTo(createState(), STORY, "quiz_rule");
     const wrong = solvePuzzle(s, STORY, STORY.quiz_rule, "A");
     expect(wrong.ok).toBe(false);
-    expect(wrong.state.sanity).toBe(s.sanity - 5);
+    expect(wrong.state.power).toBe(s.power - PUZZLE_FAIL_COST);
     const right = solvePuzzle(s, STORY, STORY.quiz_rule, "d");
     expect(right.ok).toBe(true);
     expect(right.state.nodeId).toBe("quiz_ok");
   });
 
-  it("答错导致理智归零时判定为失常结局", () => {
-    const s = { ...moveTo(createState(), STORY, "locker3"), sanity: 3 };
+  it("答错导致电量归零时判定为关机结局", () => {
+    const s = { ...moveTo(createState(), STORY, "locker3"), power: 3 };
     const res = solvePuzzle(s, STORY, STORY.locker3, "0000");
-    expect(res.state.sanity).toBe(0);
-    expect(failureOf(res.state)).toBe("ending_mad");
+    expect(res.state.power).toBe(0);
+    expect(failureOf(res.state)).toBe("ending_off");
   });
 });
 
 describe("失败判定与广告", () => {
-  it("电量归零判定为关机结局，理智归零判定为失常结局", () => {
+  it("电量归零判定为关机结局，其余情况不判失败", () => {
     expect(failureOf({ ...createState(), power: 0 })).toBe("ending_off");
-    expect(failureOf({ ...createState(), sanity: 0 })).toBe("ending_mad");
     expect(failureOf(createState())).toBeNull();
+    expect(failureOf({ ...createState(), power: 1 })).toBeNull();
   });
 
   it("看广告补电并计数，第 5 次解锁隐藏标记", () => {
@@ -198,7 +235,6 @@ describe("结局可达性", () => {
     s = step(s, "ending_true");
     expect(s.nodeId).toBe("ending_true");
     expect(s.power).toBeGreaterThan(0);
-    expect(s.sanity).toBeGreaterThan(0);
   });
 
   it("坏结局：登记第 13 件", () => {
@@ -296,10 +332,10 @@ describe("剧情完整性", () => {
         }
       });
     }
-    // 关机 / 失常 两个结局由数值归零触发，不在剧情图的边里
-    expect(seen.size).toBe(nodes.length - 2);
+    // 关机结局由电量归零触发，不在剧情图的边里；失常结局由「碰那滩水」直达
+    expect(seen.size).toBe(nodes.length - 1);
     expect(seen.has("ending_off")).toBe(false);
-    expect(seen.has("ending_mad")).toBe(false);
+    expect(seen.has("ending_mad")).toBe(true);
   });
 
   it("7 个结局均有对应节点与文案", () => {

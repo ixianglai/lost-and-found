@@ -52,7 +52,7 @@ export default function HomePage() {
       </header>
 
       <section className="home-foot">
-        <p>文字向分支叙事 · 电量与理智双数值 · 自动存档 + 3 个手动存档位 · 本地运行，无网络依赖</p>
+        <p>文字向分支叙事 · 手机电量单数值 · 自动存档 + 3 个手动存档位 · 本地运行，无网络依赖</p>
         <p className="home-tip">提示：底栏的「看广告」是整活，点完真的给提示。</p>
       </section>
     </main>

@@ -7,7 +7,6 @@ import { CLUES, ENDINGS, STORY, START_NODE } from "@/lib/story";
 import {
   AD_GAIN,
   MAX_POWER,
-  MAX_SANITY,
   applyAd,
   choose,
   createState,
@@ -88,7 +87,7 @@ function GameBody() {
     };
   }, []);
 
-  /* 演示深链：/game?node=locker3&clues=oldlog&sanity=80&power=90 */
+  /* 演示深链：/game?node=locker3&clues=oldlog&power=90 */
   useEffect(() => {
     if (seeded.current) return;
     const nodeId = params.get("node");
@@ -98,13 +97,11 @@ function GameBody() {
       const clues = (params.get("clues") ?? "")
         .split(",")
         .filter((c): c is ClueId => c in CLUES);
-      const sanity = Number(params.get("sanity") ?? MAX_SANITY);
       const power = Number(params.get("power") ?? base.power);
       setState({
         ...base,
         nodeId,
         clues,
-        sanity: Number.isFinite(sanity) ? Math.max(0, Math.min(MAX_SANITY, sanity)) : MAX_SANITY,
         power: Number.isFinite(power) ? Math.max(0, Math.min(MAX_POWER, power)) : base.power,
         visited: nodeId === START_NODE ? [START_NODE] : [START_NODE, nodeId],
       });
@@ -348,7 +345,6 @@ function GameBody() {
   }
 
   const powerPct = Math.max(0, Math.min(100, (state.power / MAX_POWER) * 100));
-  const sanityPct = Math.max(0, Math.min(100, (state.sanity / MAX_SANITY) * 100));
 
   return (
     <main className="shell game">
@@ -358,15 +354,11 @@ function GameBody() {
           <span className="place">{node.place}</span>
         </div>
         <div className="bar-right">
-          <span className={`meter ${state.power <= 20 ? "low" : ""}`} title="手机电量：归零进入「关机」结局">
+          <span className={`meter ${state.power <= 20 ? "low" : ""}`} title="手机电量：每走一步 -1，做危险的事会掉得更多，归零进入「关机」结局">
             <i className="meter-ico">⚡</i>
+            <span className="meter-label">电量</span>
             <span className="meter-bar"><b style={{ width: `${powerPct}%` }} /></span>
             <span className="meter-num">{Math.round(state.power)}</span>
-          </span>
-          <span className={`meter sanity ${state.sanity <= 30 ? "low" : ""}`} title="理智值：归零进入「失常」结局">
-            <i className="meter-ico">◎</i>
-            <span className="meter-bar"><b style={{ width: `${sanityPct}%` }} /></span>
-            <span className="meter-num">{Math.round(state.sanity)}</span>
           </span>
           <button className="mini" onClick={() => setModal("clues")}>
             线索 <b>{state.clues.length}</b>
@@ -543,7 +535,7 @@ function GameBody() {
                       </div>
                       <div className="slot-meta">
                         {slot && n
-                          ? `第 ${n.chapter} 章 · ${n.place}　电量 ${Math.round(slot.state.power)}%　理智 ${Math.round(slot.state.sanity)}　线索 ${slot.state.clues.length}`
+                          ? `第 ${n.chapter} 章 · ${n.place}　电量 ${Math.round(slot.state.power)}%　线索 ${slot.state.clues.length}`
                           : isAuto
                             ? "开始游戏后自动记录每一步"
                             : "还没有存档"}

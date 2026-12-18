@@ -113,6 +113,8 @@ async function run() {
   await page.locator(".scene-head h2").waitFor();
   check((await title()) === "三条规矩", "继续上次读回自动存档");
 
+  check((await page.locator(".meter").count()) === 1, "顶部只保留一个数值条（手机电量）");
+
   console.log("— 5. 整活广告给提示并补电 —");
   await page.goto(BASE + "/game");
   await page.locator(".scene-head h2").waitFor();

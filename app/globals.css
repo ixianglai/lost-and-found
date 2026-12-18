@@ -428,12 +428,9 @@ a {
   transition: width 0.4s ease;
 }
 
-.meter.sanity .meter-ico {
-  color: #8fa3c0;
-}
-
-.meter.sanity .meter-bar b {
-  background: linear-gradient(90deg, #4c6b93, #9db6d6);
+.meter-label {
+  font-size: 10px;
+  letter-spacing: 0.1em;
 }
 
 .meter.low .meter-num {
