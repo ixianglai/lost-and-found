@@ -11,7 +11,10 @@ export type ClueId =
   | "guard"
   | "roster"
   | "shreds"
-  | "rule";
+  | "rule"
+  | "casefile"
+  | "truth"
+  | "promise";
 
 export type EndingKey =
   | "handover"
@@ -20,7 +23,9 @@ export type EndingKey =
   | "false"
   | "mad"
   | "sub"
-  | "true";
+  | "true"
+  | "together"
+  | "rain";
 
 export interface Effects {
   clues?: ClueId[];
@@ -42,6 +47,8 @@ export interface Choice {
   onlyIf?: Condition;
   effects?: Effects;
   tag?: string;
+  /** 明确标出的分支入口：如「林晚线」「雨夜线」 */
+  branch?: string;
 }
 
 export interface PuzzleOption {

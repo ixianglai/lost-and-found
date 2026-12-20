@@ -55,6 +55,18 @@ export const CLUES: Record<ClueId, { title: string; body: string }> = {
     title: "第十三行规则",
     body: "拼好的残页上写着：\n「四月二十七日，午夜之前，把黑伞还给学号 20030427 的人，并在第十三行写下「已领」，他才能走出这间值班室。」\n字迹和《夜间剧本 v1》封面上「陈默」的签名一模一样。\n这不是规矩。是一封求救信。",
   },
+  casefile: {
+    title: "林晚的调查笔记",
+    body: "学生会办公室桌上的活页夹，扉页写着「4.27 值班室」。\n里面夹着 2003 年 4 月 28 日的校报剪报：《中文系一男生雨夜外出未归》。\n还有一页写满年份和名字：2003 陈默，2004 周雨……2023 林晚。\n最后一页是她的字：「只有 4 月 27 日出生、学号尾号 0427 的人，能把伞还回去。」\n卡片旁边压着一张便签，抄着你的学号。",
+  },
+  truth: {
+    title: "三年的调查",
+    body: "按年份排好的调查卡片：\n2003 · 陈默在雨夜失踪，黑伞留在 3 号柜。\n2004 · 第一位代班人周雨，之后每年都有人被排上值班表。\n2019 · 林晚入学。\n2023 · 林晚值夜班，在 3 号柜门内侧看见最后一行写着自己的名字。\n2024 · 林晚开始找一个 4 月 27 日出生的人。\n她找到了你。她不是想害你，是在赌你能把伞还回去。",
+  },
+  promise: {
+    title: "陈默的约定",
+    body: "2003 年 4 月 27 日，陈默和一个人约好午夜十二点在值班室门口见。\n「她说下雨就来接我。」\n他等到十二点，她没来。他拿着伞出门去找，走到旧校门口，把伞忘在了值班室。\n他说他不记得她长什么样了，只记得她怕打雷。",
+  },
 };
 
 export const ENDINGS: Record<EndingKey, { code: string; title: string; grade: string; desc: string; text: string[]; image?: string }> = {
@@ -173,6 +185,41 @@ export const ENDINGS: Record<EndingKey, { code: string; title: string; grade: st
       "你推开门走出去。天亮了，图书馆门口的石阶是干的。",
     ],
   },
+  together: {
+    code: "END 08",
+    image: "/images/lin_wan.webp",
+    title: "并肩",
+    grade: "TRUE",
+    desc: "你把她叫了回来。这一晚，你们两个人一起把伞还了回去。",
+    text: [
+      "你把黑伞递给林晚。她接过伞，手在抖。",
+      "「陈默学长。」她说，「对不起，我来晚了三年。」",
+      "穿旧校服的男生看着她，看了很久，像在辨认什么。然后他接过伞，撑开。",
+      "「不是三年。」他说，「是二十三年。不过没关系。」",
+      "你在登记表第 13 行写下两个字：已领。笔是林晚递过来的。",
+      "排班表上那些名字一行行淡了下去。林晚伸手摸了摸最后一行——她自己的名字，也没有了。",
+      "00:00，雨停了。他撑着伞走出大门，脚印朝外。",
+      "林晚站在门口，肩膀塌下来，像卸下了背了三年的东西。",
+      "「走吧，」她说，「这班，我们下班了。」",
+      "天亮了。图书馆门口的石阶是干的。你们一前一后走下台阶，谁也没再回头。",
+    ],
+  },
+  rain: {
+    code: "END 09",
+    image: "/images/scene_figure.webp",
+    title: "同淋",
+    grade: "HIDDEN",
+    desc: "你陪他在雨里等到天亮。雨没停，你也没再回值班室。",
+    text: [
+      "你们在站牌下站了一夜。",
+      "天快亮的时候，雨小了一点。他转过头，第一次看清你的脸。",
+      "「你长得有点像她。」他说。",
+      "第二天早上，老陈推开值班室的门，里面空无一人。",
+      "登记表上多了一行没写完的字：「值班员，未交接。」",
+      "而旧校门口的公交站牌下，多了两个等车的人。",
+      "一个手里攥着一把断了伞骨的黑伞，另一个，抬头看着雨。",
+    ],
+  },
 };
 
 export const STORY: Record<string, StoryNode> = {
@@ -268,9 +315,10 @@ export const STORY: Record<string, StoryNode> = {
       { label: "清点今天的失物", to: "inventory", hideIf: { flags: ["stocked"] } },
       { label: "翻翻以前的登记表", to: "oldlog", hideIf: { flags: ["read_oldlog"] } },
       { label: "上二楼，去戏剧社活动室看看", to: "club", hideIf: { flags: ["visited_club"] } },
+      { label: "上三楼，去找林晚问清楚", to: "lin_room", hideIf: { flags: ["lin_ally"] }, branch: "林晚线" },
       { label: "等 23:10", to: "knock", if: { flags: ["stocked"] }, lockedHint: "先把今天的失物清点完" },
     ],
-    hint: "先把失物清点完，才能名正言顺地等到 23:10。抽屉里的旧登记表也值得翻一翻。",
+    hint: "先把失物清点完，才能名正言顺地等到 23:10。抽屉里的旧登记表也值得翻一翻；带「分支」标记的选项会走进另一条路线。",
   },
 
   inventory: {
@@ -366,10 +414,11 @@ export const STORY: Record<string, StoryNode> = {
     choices: [
       { label: "翻翻以前的登记表", to: "oldlog" },
       { label: "上二楼，去戏剧社活动室看看", to: "club", hideIf: { flags: ["visited_club"] } },
+      { label: "上三楼，去找林晚问清楚", to: "lin_room", hideIf: { flags: ["lin_ally"] }, branch: "林晚线" },
       { label: "去门口透口气", to: "door" },
       { label: "回值班台", to: "desk" },
     ],
-    hint: "抽屉里那本 2003 年的旧登记表，值得翻一翻；二楼戏剧社活动室也许有别的答案。",
+    hint: "抽屉里那本 2003 年的旧登记表，值得翻一翻；二楼戏剧社活动室也许有别的答案；上三楼能找到林晚。",
   },
 
   oldlog: {
@@ -482,9 +531,10 @@ export const STORY: Record<string, StoryNode> = {
     enter: { power: -10, flags: ["saw_figure"] },
     choices: [
       { label: "蹲下去碰那滩水", to: "ending_mad" },
+      { label: "追着水迹走出大门", to: "rain_trail", branch: "雨夜线" },
       { label: "退回值班室", to: "desk" },
     ],
-    hint: "他说还没到时间。别碰那滩水，23:10 再回值班台等一等。",
+    hint: "他说还没到时间。别碰那滩水，23:10 再回值班台等一等；也可以追着水迹走进雨夜线。",
   },
 
   knock: {
@@ -506,9 +556,10 @@ export const STORY: Record<string, StoryNode> = {
       { label: "把伞给他", to: "give", if: { clues: ["umbrella"] }, lockedHint: "需要：2003 年那把黑伞" },
       { label: "问他是哪一级的", to: "ask" },
       { label: "问他为什么每年都来", to: "ask2" },
+      { label: "跟他说「我陪你等」，跟他走进雨里", to: "rain_trail", branch: "雨夜线" },
       { label: "不开门", to: "refuse" },
     ],
-    hint: "你要先把那把黑伞拿到手，才谈得上还给他。",
+    hint: "你要先把那把黑伞拿到手，才谈得上还给他。带「分支」标记的选项会走进雨夜线。",
   },
 
   ask: {
@@ -959,9 +1010,198 @@ export const STORY: Record<string, StoryNode> = {
         lockedHint: "需要：2003 年那把黑伞",
       },
       { label: "在登记表第 13 行写下自己的名字", to: "ending_thirteenth" },
+      {
+        label: "把伞交给林晚，让她亲手还给他",
+        to: "ending_together",
+        onlyIf: { flags: ["lin_ally"] },
+        if: { clues: ["umbrella"] },
+        lockedHint: "需要：2003 年那把黑伞",
+      },
       { label: "接过值班章", to: "ending_sub", onlyIf: { flags: ["hintMaster"] } },
     ],
-    hint: "真结局需要先拿到那把黑伞。如果拼出了残页，会多一种更完整的结束方式。看过 5 次广告，还会有别的选择。",
+    hint: "真结局需要先拿到那把黑伞。如果拼出了残页，会多一种更完整的结束方式。把林晚叫回来（林晚线），00:00 会多出「并肩」的选择。看过 5 次广告，还会有别的选择。",
+  },
+
+  /* ---------------- 分支一：林晚线（上三楼，查她三年的调查） ---------------- */
+
+  lin_room: {
+    id: "lin_room",
+    image: "/images/scene_script.webp",
+    chapter: 2,
+    place: "旧图书馆 · 三楼学生会办公室",
+    title: "三年",
+    text: [
+      "三楼走廊尽头，学生会办公室的门虚掩着，灯还亮着。",
+      "林晚不在。桌上摊着一只活页夹，扉页写着「4.27 值班室」。",
+      "里面是三年的调查：2003 年 4 月 28 日的校报剪报、一叠按年份写好的卡片、还有一张排班表的复印件。",
+      "最后一张卡片上写着：「只有 4 月 27 日出生、学号尾号 0427 的人，能把伞还回去。」",
+      "卡片旁边压着一张便签，上面抄着你的学号。",
+    ],
+    enter: { clues: ["casefile"], flags: ["visited_lin", "lin_route"] },
+    choices: [
+      { label: "把散落的调查卡片按年份排好", to: "lin_sort", hideIf: { clues: ["truth"] } },
+      { label: "给她打电话，让她回来", to: "lin_call", onlyIf: { clues: ["truth"] } },
+      { label: "先回值班室", to: "desk" },
+    ],
+    hint: "桌上的卡片是乱的。按 2003 到 2024 的年份排好，林晚这三年的调查就清楚了。",
+  },
+
+  lin_sort: {
+    id: "lin_sort",
+    image: "/images/scene_script.webp",
+    chapter: 2,
+    place: "旧图书馆 · 三楼学生会办公室",
+    title: "按年份排好",
+    text: [
+      "你把活页夹里的卡片全倒在桌上。每一张只写了一个年份和一件事。",
+      "从 2003 到 2024，按时间排成一条线，林晚这三年的调查就清楚了。",
+    ],
+    puzzle: {
+      kind: "assemble",
+      prompt: "把五张调查卡片按时间先后排好：点卡片放入，点已放入的取回。",
+      pieces: [
+        { id: "c4", text: "2023 · 林晚被排上值班表" },
+        { id: "c1", text: "2003 · 陈默在雨夜失踪" },
+        { id: "c5", text: "2024 · 林晚开始找一个 4 月 27 日出生的人" },
+        { id: "c3", text: "2019 · 林晚入学" },
+        { id: "c2", text: "2004 · 第一位代班人周雨" },
+      ],
+      slots: 5,
+      answer: "c1|c2|c3|c4|c5",
+      failText: "年份对不上，卡片接不起来。手机掉了 3% 电。",
+      failPower: 3,
+      successText: "五张卡片排成了一条线。",
+      successTo: "lin_truth",
+    },
+    hint: "2003 陈默失踪 → 2004 第一位代班人周雨 → 2019 林晚入学 → 2023 林晚被排上值班表 → 2024 她开始找一个 4 月 27 日出生的人。",
+  },
+
+  lin_truth: {
+    id: "lin_truth",
+    image: "/images/scene_script.webp",
+    chapter: 2,
+    place: "旧图书馆 · 三楼学生会办公室",
+    title: "她不是在害你",
+    text: [
+      "五张卡片按年份排成一条线：2003、2004、2019、2023、2024。",
+      "2003 年陈默失踪后，值班室每年 4 月 27 日都要排一个人。2004 年是周雨，后来是许嘉……2023 年，轮到了林晚。",
+      "那年她在 3 号柜门内侧看见排班表，最后一行写着她自己的名字。",
+      "她查了三年，查到只有 4 月 27 日出生、学号尾号 0427 的人，能把那把伞还回去。",
+      "然后她找到了你。",
+      "她不是想害你。她是在赌，赌你会翻到那本 2003 年的登记表。",
+    ],
+    enter: { clues: ["truth"], flags: ["lin_done"] },
+    choices: [
+      { label: "给她打电话，让她回来", to: "lin_call" },
+      { label: "先回值班室，照她查到的做", to: "desk" },
+    ],
+    hint: "把林晚叫回来，她会把 3 号柜的密码告诉你，00:00 也会多一条只属于这条线的路。",
+  },
+
+  lin_call: {
+    id: "lin_call",
+    image: "/images/lin_wan.webp",
+    chapter: 2,
+    place: "旧图书馆 · 三楼学生会办公室",
+    title: "她回来了",
+    text: [
+      "电话响了两声就接了。你说：「我在你办公室。卡片我排好了。」",
+      "那头沉默了几秒，然后是一阵椅子倒地的声音。",
+      "十分钟后，林晚浑身湿透地站在门口。她没打伞，头发贴在脸上。",
+      "「对不起。」她说，「我本来想自己扛。可我三年前也站在你现在的位置上，我怕你走不出来。」",
+      "「3 号柜的密码是 0427，伞在最里面的暗格。」她把一把钥匙放在桌上，「我跟你一起回去。」",
+    ],
+    enter: { flags: ["lin_ally"] },
+    next: "desk",
+    hint: "林晚回来了。带上她回值班室，3 号柜的密码是 0427。",
+  },
+
+  /* ---------------- 分支二：雨夜线（跟着陈默走进雨里） ---------------- */
+
+  rain_trail: {
+    id: "rain_trail",
+    image: "/images/scene_figure.webp",
+    chapter: 3,
+    place: "旧校门口 · 公交站",
+    title: "雨夜",
+    time: "23:15",
+    text: [
+      "你没拿伞，跟着他走进雨里。雨比你想的大，几步路就湿透了。",
+      "他一路走到旧校门口的公交站牌下，站定，望着马路对面。",
+      "「她答应下雨就来接我。」他说，「我等到十二点，她没来。」",
+      "「我想去接她，伞忘在值班室了。后来每年这一天，我都回来拿。」",
+      "「可柜子从来打不开。报了学号也打不开。」",
+      "雨顺着站牌的棚檐往下淌。他站在棚檐外面，像是感觉不到冷。",
+    ],
+    enter: { clues: ["promise"], flags: ["rain_route"], power: -5 },
+    choices: [
+      { label: "问他那把伞为什么在 3 号柜", to: "rain_talk" },
+      { label: "回值班室，把伞拿出来", to: "back_rain" },
+    ],
+    hint: "伞在 3 号柜暗格里，密码 0427。回值班室开柜拿伞，再回来。",
+  },
+
+  rain_talk: {
+    id: "rain_talk",
+    image: "/images/scene_figure.webp",
+    chapter: 3,
+    place: "旧校门口 · 公交站",
+    title: "她怕打雷",
+    time: "23:25",
+    text: [
+      "「那伞是我落下的。」他说，「落在值班室，落在 3 号柜里。」",
+      "「我回来找过。可值班室换了人，柜子也换了锁。我报了学号，他们让我登记，我不肯。」",
+      "「我怕一登记，就真的成了失物，再也走不了了。」",
+      "你问：「她叫什么？」",
+      "他想了很久，久到雨都小了一阵。",
+      "「……我不记得了。只记得她怕打雷。」",
+    ],
+    enter: { flags: ["rain_talked"] },
+    choices: [
+      { label: "回值班室，把伞拿出来", to: "back_rain" },
+      { label: "留在雨里陪他等", to: "rain_stay" },
+    ],
+    hint: "回值班室开 3 号柜拿伞。要是想陪他等下去，也有另一种结局。",
+  },
+
+  rain_stay: {
+    id: "rain_stay",
+    image: "/images/scene_figure.webp",
+    chapter: 4,
+    place: "旧校门口 · 公交站",
+    title: "等到天亮",
+    time: "00:00",
+    text: [
+      "你在站牌下陪他站着。雨没停，路灯把雨丝照得发白。",
+      "00:00，钟声从教学楼那边传过来。他往值班室的方向看了一眼，又收回目光。",
+      "「你不回去吗？」他问，「值班室的人该回来了。」",
+      "你说：「我陪你等。」",
+      "他笑了一下。那是你今晚第一次看见他笑。",
+    ],
+    choices: [
+      { label: "继续陪他等下去", to: "ending_rain" },
+      { label: "回值班室，把伞拿出来", to: "back_rain" },
+    ],
+    hint: "继续等下去会走进「同淋」结局；想还伞就回值班室。",
+  },
+
+  back_rain: {
+    id: "back_rain",
+    image: "/images/scene_locker.webp",
+    chapter: 3,
+    place: "值班室",
+    title: "回值班室",
+    time: "23:30",
+    text: [
+      "你推门回到值班室，水顺着衣角滴在地板上。",
+      "值班台、登记表、3 号柜，都和离开时一样。",
+      "墙上那面钟指着 23:30。雨声里，走廊尽头传来很轻的滴水声。",
+    ],
+    choices: [
+      { label: "去开 3 号柜", to: "locker3" },
+      { label: "回校门口找他", to: "rain_trail" },
+    ],
+    hint: "3 号柜的密码是 0427。打开柜子，把伞拿出来。",
   },
 
   ending_handover: {
@@ -1025,5 +1265,23 @@ export const STORY: Record<string, StoryNode> = {
     title: "物归原主",
     text: [],
     ending: "true",
+  },
+
+  ending_together: {
+    id: "ending_together",
+    chapter: 5,
+    place: "值班台",
+    title: "并肩",
+    text: [],
+    ending: "together",
+  },
+
+  ending_rain: {
+    id: "ending_rain",
+    chapter: 5,
+    place: "旧校门口 · 公交站",
+    title: "同淋",
+    text: [],
+    ending: "rain",
   },
 };

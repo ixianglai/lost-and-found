@@ -21,6 +21,8 @@ describe("BGM 氛围切换", () => {
     expect(moodForNode("ending_mad", "mad")).toBe("dread");
     expect(moodForNode("ending_false", "false")).toBe("ending_dark");
     expect(moodForNode("ending_sub", "sub")).toBe("ending_dark");
+    expect(moodForNode("ending_together", "together")).toBe("ending_warm");
+    expect(moodForNode("ending_rain", "rain")).toBe("ending_dark");
   });
 
   it("所有剧情节点与结局都能映射到已定义的氛围", () => {

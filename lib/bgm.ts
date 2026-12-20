@@ -1,5 +1,5 @@
 /**
- * 程序化生成的环境 BGM：雨夜底噪（雨丝 / 雨点 / 远处雷声）+ 按剧情氛围切换的音乐层。
+ * 程序化生成的环境 BGM：雨夜底噪（雨丝 / 雨声主体 / 远处隆隆 / 雷声）+ 按剧情氛围切换的音乐层。
  * 不依赖任何音频文件，纯 Web Audio 合成；浏览器要求首次用户手势后才能出声，
  * 所以由 BgmToggle 在第一次点击 / 按键时启动。
  *
@@ -168,7 +168,7 @@ const MOODS: Record<BgmMood, MoodSpec> = {
 export const BGM_MOODS = Object.keys(MOODS) as BgmMood[];
 
 /** 紧张 / 异样的节点集合，其余默认 calm */
-const TENSE_NODES = new Set(["chase", "locker3", "locker3_inside", "oldlog_late", "assemble_rule", "assemble_ok", "quiz_rule", "quiz_ok", "final"]);
+const TENSE_NODES = new Set(["chase", "locker3", "locker3_inside", "oldlog_late", "assemble_rule", "assemble_ok", "quiz_rule", "quiz_ok", "final", "lin_sort"]);
 const UNEASE_NODES = new Set([
   "drawer",
   "photo",
@@ -186,14 +186,23 @@ const UNEASE_NODES = new Set([
   "locker3_open",
   "locker3_deep",
   "umbrella_take",
+  /* 林晚线 */
+  "lin_room",
+  "lin_truth",
+  "lin_call",
+  /* 雨夜线 */
+  "rain_trail",
+  "rain_talk",
+  "rain_stay",
+  "back_rain",
 ]);
 
 /** 根据当前节点与结局推导 BGM 氛围 */
 export function moodForNode(nodeId: string, endingKey?: string | null): BgmMood {
   if (endingKey) {
     if (endingKey === "off") return "silence";
-    if (endingKey === "true" || endingKey === "handover") return "ending_warm";
-    if (endingKey === "thirteenth" || endingKey === "false" || endingKey === "mad" || endingKey === "sub") {
+    if (endingKey === "true" || endingKey === "handover" || endingKey === "together") return "ending_warm";
+    if (endingKey === "thirteenth" || endingKey === "false" || endingKey === "mad" || endingKey === "sub" || endingKey === "rain") {
       return endingKey === "thirteenth" || endingKey === "mad" ? "dread" : "ending_dark";
     }
     return "ending_dark";
@@ -224,7 +233,6 @@ interface MusicLayer {
 let rain: RainLayer | null = null;
 let music: MusicLayer | null = null;
 let noteTimer: ReturnType<typeof setTimeout> | null = null;
-let dripTimer: ReturnType<typeof setTimeout> | null = null;
 let thunderTimer: ReturnType<typeof setTimeout> | null = null;
 let tickTimer: ReturnType<typeof setInterval> | null = null;
 let beatTimer: ReturnType<typeof setInterval> | null = null;
@@ -417,37 +425,7 @@ function rampTo(param: AudioParam, value: number, c: AudioContext, seconds: numb
   }
 }
 
-/* ---------------- 雨点 / 雷声 ---------------- */
-
-/** 一滴雨打在窗台上的短促声：正弦 + 低通，柔和不刺耳 */
-function drip(c: AudioContext, dest: GainNode): void {
-  const now = c.currentTime + 0.01;
-  const freq = 900 + Math.random() * 900;
-  const osc = c.createOscillator();
-  osc.type = "sine";
-  osc.frequency.setValueAtTime(freq, now);
-  osc.frequency.exponentialRampToValueAtTime(freq * 0.72, now + 0.05);
-  const lp = c.createBiquadFilter();
-  lp.type = "lowpass";
-  lp.frequency.value = 1800;
-  lp.Q.value = 0.5;
-  const g = c.createGain();
-  const vol = 0.008 + Math.random() * 0.012;
-  g.gain.setValueAtTime(0.0001, now);
-  g.gain.linearRampToValueAtTime(vol, now + 0.004);
-  g.gain.exponentialRampToValueAtTime(0.0001, now + 0.09);
-  osc.connect(lp);
-  lp.connect(g);
-  g.connect(dest);
-  osc.start(now);
-  osc.stop(now + 0.12);
-}
-
-function scheduleDrip(): void {
-  if (!running || !ctx || !master) return;
-  drip(ctx, master);
-  dripTimer = setTimeout(scheduleDrip, 90 + Math.random() * 300);
-}
+/* ---------------- 雷声 ---------------- */
 
 /** 远处的雷：低频噪声滚过 + 下潜的低音 */
 function thunder(c: AudioContext, dest: GainNode): void {
@@ -765,8 +743,6 @@ export function startBgm(): void {
       noteTimer = null;
     }
     startMoodMusic(c, currentMood, 2);
-    if (dripTimer) clearTimeout(dripTimer);
-    scheduleDrip();
     if (thunderTimer) clearTimeout(thunderTimer);
     scheduleThunder();
   } catch {
@@ -777,10 +753,6 @@ export function startBgm(): void {
 export function stopBgm(): void {
   running = false;
   clearMusicTimers();
-  if (dripTimer) {
-    clearTimeout(dripTimer);
-    dripTimer = null;
-  }
   if (thunderTimer) {
     clearTimeout(thunderTimer);
     thunderTimer = null;
@@ -814,10 +786,6 @@ export function isBgmRunning(): boolean {
 export function disposeBgm(): void {
   running = false;
   clearMusicTimers();
-  if (dripTimer) {
-    clearTimeout(dripTimer);
-    dripTimer = null;
-  }
   if (thunderTimer) {
     clearTimeout(thunderTimer);
     thunderTimer = null;

@@ -16,8 +16,9 @@
 | 电量分档与画面变化 | `lib/power.ts`：`powerState`、`powerLevel`、`powerClass`、`powerNote`；`app/game/page.tsx`、`app/globals.css` 低电量图层 | 单元测试 + 端到端 + 截图 |
 | 选项门控（if / hideIf / onlyIf） | `lib/engine.ts`：`meetsCondition`、`isChoiceAvailable`、`isChoiceVisible`；`lib/story.ts` 各节点 `choices` | 单元测试 + 端到端 |
 | 锁定选项展示原因 | `app/game/page.tsx`：选项渲染 `lockedHint` | 端到端 |
-| 线索去重与 13 条线索可获得 | `lib/engine.ts`：`applyEffects`；`lib/story.ts`：`CLUES` | 单元测试 |
-| 谜题判定与答错扣电（密码 / 判断 / 拼合） | `lib/engine.ts`：`solvePuzzle`；`lib/story.ts`：`locker3`、`quiz_rule`、`assemble_rule`；`app/game/page.tsx` 拼合交互 | 单元测试 + 端到端 |
+| 线索去重与 16 条线索可获得 | `lib/engine.ts`：`applyEffects`；`lib/story.ts`：`CLUES` | 单元测试 |
+| 谜题判定与答错扣电（密码 / 判断 / 拼合 / 排年份卡片） | `lib/engine.ts`：`solvePuzzle`；`lib/story.ts`：`locker3`、`quiz_rule`、`assemble_rule`、`lin_sort`；`app/game/page.tsx` 拼合交互 | 单元测试 + 端到端 |
+| 明显分支路线（入口徽章 / 路线徽章 / 专属结局 / 汇入主线） | `lib/route.ts`：`routeOf`、`ROUTE_LIST`；`lib/story.ts`：`lin_room`、`lin_sort`、`lin_truth`、`lin_call`、`rain_trail`、`rain_talk`、`rain_stay`、`back_rain` 及 `branch` 选项；`app/game/page.tsx` 徽章与路线条 | 单元测试 + 端到端 + 截图 |
 | 结构化提示（结论 + 依据、不剧透） | `lib/hint.ts`：`buildHint`、`retrieveClues`；`app/game/page.tsx` 提示卡 | 单元测试 + 端到端 |
 | 值班助手对话（不剧透、越界拒绝、闲聊与线索检索） | `lib/chat.ts`：`chatReply`、`retrieveKnown`、`suggestFollowUps`；`components/chat-panel.tsx` | 单元测试 + 端到端 |
 | BGM 雨夜氛围与事件切换 | `lib/bgm.ts`：`moodForNode`、`setBgmMood`、雨声 / 雷声 / 各氛围音乐层；`app/game/page.tsx` | 单元测试 + 端到端 |
@@ -56,8 +57,8 @@
 | 层级 | 工具 | 覆盖内容 | 通过标准 |
 | --- | --- | --- | --- |
 | 类型检查 | `npx tsc --noEmit` | 全项目 strict 类型 | 0 错误 |
-| 单元测试 | `npm test`（Vitest） | 引擎、提示、对话、BGM、电量画面、剧情完整性、拼合谜题 | 71 个用例全过 |
-| 端到端 | `npm run e2e` | 真结局、图鉴、锁定原因、存档、广告提示、无循环、BGM 开关、插画、AI 对话、低电量画面、新剧情与拼合残页、无控制台报错 | 全部步骤通过（本地与发布链接） |
+| 单元测试 | `npm test`（Vitest） | 引擎、提示、对话、BGM、电量画面、剧情完整性、拼合谜题、分支路线 | 77 个用例全过 |
+| 端到端 | `npm run e2e` | 真结局、图鉴、锁定原因、存档、广告提示、无循环、BGM 开关、插画、AI 对话、低电量画面、新剧情与拼合残页、明显分支路线、无控制台报错 | 全部步骤通过（本地与发布链接） |
 | 构建 | `npm run build` | 静态导出 4 个路由 | 构建成功 |
 | 人工验收 | 浏览器 / 手机 | 视觉、文案、移动端 | 无溢出、无错位 |
 
@@ -69,7 +70,7 @@
 
 | 编号 | 用例 | 预期 |
 | --- | --- | --- |
-| F-01 | 从序章按真结局路线通关 | 进入 END 07，电量 > 0，图鉴 1/7 |
+| F-01 | 从序章按真结局路线通关 | 进入 END 07，电量 > 0，图鉴 1/9 |
 | F-02 | 输入 0427 后反复操作柜子 | 不再出现密码输入 |
 | F-03 | 深链打开 `knock` 节点 | 「把伞给他」显示锁定原因 |
 | F-04 | 看完假广告 | 提示卡出现结论与依据，电量 +6 |
@@ -82,6 +83,8 @@
 | F-11 | 依次进入日常 / 异样 / 紧张 / 结局节点 | 氛围依次为 calm / unease / tense / ending_warm 等，BGM 不中断地交叉淡化 |
 | F-12 | 登录账号后清空本地存储再打开图鉴 | 云端进度合并回本地，图鉴与存档恢复；退出登录后本地仍保留 |
 | F-13 | 深链打开 `power=90/55/35/15/5`，并让电量从 61 走到 60 | 画面档位依次为 normal / dim / low / critical / dying，暗角与红边随档位加重且无噪点层；跌破 60% 弹出变暗提示；底栏不重复放存档 |
+| F-14 | 林晚线：值班台分支 → 三楼办公室 → 排年份卡片 → 叫回林晚 → 拿伞 → 00:00 | 入口与顶栏显示「林晚线」，排对卡片得三年调查，00:00 多出「把伞交给林晚」→ END 08 并肩 |
+| F-15 | 雨夜线：23:10 分支 → 校门口 → 追问 → 留在雨里 → 继续等 | 入口与顶栏显示「雨夜线」，进入 END 09 同淋；另可回值班室拿伞汇入主线 |
 
 ### 4.2 回归用例（R）
 

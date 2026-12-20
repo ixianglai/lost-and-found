@@ -15,6 +15,7 @@ import {
   solvePuzzle,
 } from "@/lib/engine";
 import type { GameState, StoryNode } from "@/lib/types";
+import { routeOf } from "@/lib/route";
 
 function step(s: GameState, to: string): GameState {
   const node = STORY[s.nodeId];
@@ -408,9 +409,9 @@ describe("剧情完整性", () => {
     expect(targets).toContain("locker3_open");
   });
 
-  it("7 个结局均有对应节点与文案", () => {
+  it("9 个结局均有对应节点与文案", () => {
     const keys = Object.keys(ENDINGS);
-    expect(keys).toHaveLength(7);
+    expect(keys).toHaveLength(9);
     const nodeEndings = nodes.map((n) => n.ending).filter(Boolean) as string[];
     keys.forEach((k) => {
       expect(nodeEndings).toContain(k);
@@ -418,8 +419,8 @@ describe("剧情完整性", () => {
     });
   });
 
-  it("线索 13 条，且都能在剧情中获得", () => {
-    expect(Object.keys(CLUES)).toHaveLength(13);
+  it("线索 16 条，且都能在剧情中获得", () => {
+    expect(Object.keys(CLUES)).toHaveLength(16);
     const gained = new Set<string>();
     nodes.forEach((n) => {
       (n.enter?.clues ?? []).forEach((c) => gained.add(c));
@@ -450,5 +451,124 @@ describe("剧情完整性", () => {
       });
     });
     expect(bad).toEqual([]);
+  });
+});
+
+describe("明显分支路线", () => {
+  it("林晚线：排好调查卡片 → 叫回林晚 → 拿到黑伞 → 00:00 选择「并肩」结局", () => {
+    let s = createState();
+    s = step(s, "manual");
+    s = next(s);
+    s = step(s, "lin_room");
+    expect(routeOf(s)?.key).toBe("lin");
+    expect(s.clues).toContain("casefile");
+    expect(s.clues).not.toContain("truth");
+
+    s = step(s, "lin_sort");
+    const wrong = solvePuzzle(s, STORY, STORY.lin_sort, "c1|c3|c2|c4|c5");
+    expect(wrong.ok).toBe(false);
+    expect(wrong.state.power).toBe(s.power - 3);
+    s = solvePuzzle(s, STORY, STORY.lin_sort, "c1|c2|c3|c4|c5").state;
+    expect(s.nodeId).toBe("lin_truth");
+    expect(s.clues).toContain("truth");
+    expect(s.flags.lin_done).toBe(true);
+
+    s = step(s, "lin_call");
+    expect(s.flags.lin_ally).toBe(true);
+    s = next(s);
+    expect(s.nodeId).toBe("desk");
+
+    // 回到值班室后照常清点、开门、拿伞
+    s = step(s, "inventory");
+    s = step(s, "envelope");
+    s = step(s, "holdback");
+    s = step(s, "desk");
+    s = step(s, "knock");
+    s = step(s, "refuse");
+    s = next(s);
+    s = solvePuzzle(s, STORY, STORY.locker3, "0427").state;
+    s = step(s, "locker3_deep");
+    s = step(s, "umbrella_take");
+    s = step(s, "desk2");
+    s = step(s, "final");
+    s = step(s, "ending_together");
+    expect(STORY[s.nodeId].ending).toBe("together");
+    expect(s.power).toBeGreaterThan(0);
+  });
+
+  it("没把林晚叫回来时，00:00 不会出现「并肩」选项", () => {
+    const together = STORY.final.choices!.find((c) => c.to === "ending_together")!;
+    const s = { ...createState(), clues: ["umbrella" as const] };
+    expect(isChoiceVisible(s, together)).toBe(false);
+    expect(isChoiceVisible({ ...s, flags: { lin_ally: true } }, together)).toBe(true);
+    expect(isChoiceAvailable({ ...s, flags: { lin_ally: true } }, together)).toBe(true);
+  });
+
+  it("雨夜线：跟着陈默走进雨里 → 陪他等 → 同淋结局", () => {
+    let s = createState();
+    s = step(s, "inventory");
+    s = step(s, "envelope");
+    s = step(s, "holdback");
+    s = step(s, "desk");
+    s = step(s, "knock");
+    s = step(s, "rain_trail");
+    expect(routeOf(s)?.key).toBe("rain");
+    expect(s.clues).toContain("promise");
+    expect(s.flags.rain_route).toBe(true);
+
+    s = step(s, "rain_talk");
+    expect(s.flags.rain_talked).toBe(true);
+    s = step(s, "rain_stay");
+    s = step(s, "ending_rain");
+    expect(STORY[s.nodeId].ending).toBe("rain");
+  });
+
+  it("雨夜线可以中途回值班室拿伞，重新汇入主线真结局", () => {
+    let s = createState();
+    s = step(s, "inventory");
+    s = step(s, "envelope");
+    s = step(s, "holdback");
+    s = step(s, "desk");
+    s = step(s, "knock");
+    s = step(s, "rain_trail");
+    s = step(s, "back_rain");
+    s = step(s, "locker3");
+    s = solvePuzzle(s, STORY, STORY.locker3, "0427").state;
+    s = step(s, "locker3_deep");
+    s = step(s, "umbrella_take");
+    s = step(s, "desk2");
+    s = step(s, "final");
+    s = step(s, "ending_true");
+    expect(STORY[s.nodeId].ending).toBe("true");
+    // 走回主线后路线标记仍保留雨夜线，玩家知道自己是从哪条分支汇入的
+    expect(routeOf(s)?.key).toBe("rain");
+  });
+
+  it("分支选项都带「分支」标记并指向对应路线的入口", () => {
+    const branches: string[] = [];
+    Object.values(STORY).forEach((n) => {
+      (n.choices ?? []).forEach((c) => {
+        if (c.branch) {
+          branches.push(`${n.id}->${c.to}:${c.branch}`);
+          expect(STORY[c.to]).toBeTruthy();
+        }
+      });
+    });
+    expect(branches).toEqual(
+      expect.arrayContaining([
+        "desk->lin_room:林晚线",
+        "holdback->lin_room:林晚线",
+        "knock->rain_trail:雨夜线",
+        "figure->rain_trail:雨夜线",
+      ]),
+    );
+  });
+
+  it("routeOf：未分支返回 null，进入主线/林晚线/雨夜线后返回对应路线", () => {
+    expect(routeOf(createState())).toBeNull();
+    expect(routeOf({ ...createState(), flags: { met_chen: true } })?.key).toBe("watch");
+    expect(routeOf({ ...createState(), flags: { lin_route: true } })?.key).toBe("lin");
+    expect(routeOf({ ...createState(), flags: { lin_route: true, met_chen: true } })?.key).toBe("lin");
+    expect(routeOf({ ...createState(), flags: { rain_route: true, met_chen: true } })?.key).toBe("rain");
   });
 });

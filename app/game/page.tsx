@@ -19,6 +19,7 @@ import {
 import { buildHint, type HintResult } from "@/lib/hint";
 import { RECOVER_NOTE, powerClass, powerLevel, powerNote, powerState, type PowerLevel } from "@/lib/power";
 import { moodForNode, setBgmMood } from "@/lib/bgm";
+import { ROUTE_LIST, routeOf } from "@/lib/route";
 import { PROGRESS_SYNCED_EVENT, schedulePush } from "@/lib/cloud";
 import { asset } from "@/lib/asset";
 import ChatPanel from "@/components/chat-panel";
@@ -186,6 +187,18 @@ function GameBody() {
     setBgmMood(moodForNode(state.nodeId, n?.ending ?? null));
     setPlaced([]);
   }, [state.nodeId]);
+
+  /* 走进分支路线时提示一次，让玩家明确知道已经换了路线 */
+  const route = routeOf(state);
+  const routeKey = route?.key ?? null;
+  const prevRoute = useRef<string | null>(null);
+  useEffect(() => {
+    const prev = prevRoute.current;
+    prevRoute.current = routeKey;
+    if (prev === null && (routeKey === "lin" || routeKey === "rain")) {
+      showToast(`进入分支 · ${routeKey === "lin" ? "林晚线" : "雨夜线"}`, 2600);
+    }
+  }, [routeKey, showToast]);
 
   /* 账号同步：云端进度合并回来后刷新图鉴；本地每走一步延迟推送到账号 */
   useEffect(() => {
@@ -457,6 +470,11 @@ function GameBody() {
       <header className="game-bar">
         <div className="bar-left">
           <span className="chip">第 {node.chapter} 章</span>
+          {route ? (
+            <span className={`route-chip route-${route.key}`} title={route.desc}>
+              {route.key === "watch" ? "主线" : "分支"} · {route.label}
+            </span>
+          ) : null}
           <span className="place">{node.place}</span>
         </div>
         <div className="bar-right">
@@ -595,11 +613,12 @@ function GameBody() {
             return (
               <button
                 key={choice.label}
-                className={`choice ${ok ? "" : "locked"}`}
+                className={`choice ${ok ? "" : "locked"} ${choice.branch ? "is-branch" : ""}`}
                 onClick={() => pick(choice)}
               >
                 <span className="c-idx">{String(i + 1).padStart(2, "0")}</span>
                 <span className="c-main">
+                  {choice.branch ? <span className="c-branch">分支 · {choice.branch}</span> : null}
                   <span className="c-label">
                     {choice.label}
                     {choice.tag ? <span className="c-tag">{choice.tag}</span> : null}
@@ -642,6 +661,18 @@ function GameBody() {
         <div className="modal" onClick={(e) => e.target === e.currentTarget && setModal(null)}>
           <div className="modal-box">
             <h3 className="modal-title">线 索 本</h3>
+            <div className="route-strip" aria-label="剧情路线">
+              {ROUTE_LIST.map((r) => (
+                <span key={r.key} className={`route-pill route-${r.key} ${route?.key === r.key ? "on" : ""}`}>
+                  {r.label}
+                </span>
+              ))}
+            </div>
+            <p className="route-desc">
+              {route
+                ? `当前：${route.label}。${route.desc}`
+                : "还没选分支：带「分支」标记的选项会走进完全不同的路线与结局。"}
+            </p>
             {state.clues.length === 0 ? (
               <p className="modal-sub">还没有任何线索。多看看，多问问。</p>
             ) : (

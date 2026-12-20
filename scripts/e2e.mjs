@@ -324,6 +324,82 @@ async function run() {
     "拼出残页后 00:00 多出「按残页上写的做」选项",
   );
 
+  console.log("— 5h. 明显分支路线 —");
+  // 林晚线：从值班台走「分支 · 林晚线」→ 排卡片 → 叫回林晚 → 拿伞 → 00:00「并肩」
+  await page.goto(BASE + "/game?node=desk&power=90");
+  await page.locator(".choices").waitFor();
+  await page.waitForTimeout(250);
+  check((await page.locator(".c-branch", { hasText: "林晚线" }).count()) >= 1, "值班台出现带「分支 · 林晚线」标记的选项");
+  await pick("上三楼，去找林晚问清楚");
+  check((await title()) === "三年", "林晚线：进入三楼学生会办公室");
+  check(((await page.locator(".route-chip").innerText().catch(() => "")) || "").includes("林晚线"), "顶栏显示当前路线「林晚线」");
+  check(((await page.locator(".toast").innerText().catch(() => "")) || "").includes("进入分支 · 林晚线"), "进入分支时弹出路线提示");
+  await pick("把散落的调查卡片按年份排好");
+  check((await title()) === "按年份排好", "林晚线：进入按年份排卡片谜题");
+  for (const t of [
+    "2003 · 陈默在雨夜失踪",
+    "2004 · 第一位代班人周雨",
+    "2019 · 林晚入学",
+    "2023 · 林晚被排上值班表",
+    "2024 · 林晚开始找一个 4 月 27 日出生的人",
+  ]) {
+    await page.locator(".assemble-piece", { hasText: t }).click();
+    await page.waitForTimeout(60);
+  }
+  await page.locator(".assemble-submit").click();
+  await page.waitForTimeout(500);
+  check((await title()) === "她不是在害你", "林晚线：卡片排对 → 揭开三年调查");
+  await pick("给她打电话，让她回来");
+  check((await title()) === "她回来了", "林晚线：把林晚叫回来");
+  await pick("继续");
+  check((await title()) === "值班台", "林晚线：带林晚回到值班室");
+  await page.locator(".mini", { hasText: "线索" }).click();
+  await page.locator(".route-strip").waitFor();
+  check(((await page.locator(".route-pill.on").innerText().catch(() => "")) || "").includes("林晚线"), "线索本路线条高亮「林晚线」");
+  await page.locator(".modal-btn", { hasText: "关闭" }).click();
+
+  await pick("清点今天的失物");
+  await pick("打开信封");
+  await pick("不登记，放回信封");
+  await pick("回值班台");
+  await pick("等 23:10");
+  await pick("不开门");
+  await pick("继续");
+  await page.locator(".puzzle-input input").fill("0427");
+  await page.locator(".puzzle-input button").click();
+  await page.waitForTimeout(400);
+  check((await title()) === "夜间剧本", "林晚线：3 号柜照常打开");
+  await pick("看看柜子最里面");
+  await pick("把伞拿出来");
+  await pick("回值班台");
+  await pick("等到 00:00");
+  check((await title()) === "00:00", "林晚线：回到 00:00");
+  check(
+    (await page.locator("button.choice", { hasText: "把伞交给林晚" }).count()) === 1,
+    "林晚线专属：00:00 出现「把伞交给林晚，让她亲手还给他」",
+  );
+  await pick("把伞交给林晚");
+  await page.locator(".ending-screen").waitFor();
+  check(((await page.locator(".ending-title").textContent()) || "").trim() === "并肩", "林晚线专属结局「并肩」");
+  check(((await page.locator(".ending-code-big").textContent()) || "").trim() === "END 08", "并肩结局编号 END 08");
+
+  // 雨夜线：23:10 跟陈默走进雨里 → 陪他等 → 「同淋」
+  await page.goto(BASE + "/game?node=knock&power=90");
+  await page.locator(".choices").waitFor();
+  await page.waitForTimeout(250);
+  check((await page.locator(".c-branch", { hasText: "雨夜线" }).count()) >= 1, "23:10 出现带「分支 · 雨夜线」标记的选项");
+  await pick("跟他走进雨里");
+  check((await title()) === "雨夜", "雨夜线：跟着陈默走到旧校门口");
+  check(((await page.locator(".route-chip").innerText().catch(() => "")) || "").includes("雨夜线"), "顶栏显示当前路线「雨夜线」");
+  await pick("问他那把伞为什么在 3 号柜");
+  check((await title()) === "她怕打雷", "雨夜线：追问出陈默的约定");
+  await pick("留在雨里陪他等");
+  check((await title()) === "等到天亮", "雨夜线：陪他等到 00:00");
+  await pick("继续陪他等下去");
+  await page.locator(".ending-screen").waitFor();
+  check(((await page.locator(".ending-title").textContent()) || "").trim() === "同淋", "雨夜线专属结局「同淋」");
+  check(((await page.locator(".ending-code-big").textContent()) || "").trim() === "END 09", "同淋结局编号 END 09");
+
   console.log("— 6. 无控制台报错 —");
   check(errors.length === 0, errors.length ? errors.join(" | ") : "没有 pageerror / console.error");
 }

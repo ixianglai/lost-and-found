@@ -381,6 +381,34 @@ a {
   white-space: nowrap;
 }
 
+/* 当前路线徽章：主线低调，分支路线用彩色描边，一眼能看出换了路 */
+.route-chip {
+  font-family: var(--mono);
+  font-size: 9.5px;
+  letter-spacing: 0.1em;
+  padding: 3px 8px;
+  white-space: nowrap;
+  border: 1px solid var(--line-2);
+  color: var(--ink-dim);
+}
+
+.route-chip.route-lin {
+  color: #9fe0b8;
+  border-color: rgba(110, 231, 168, 0.5);
+  background: rgba(110, 231, 168, 0.08);
+}
+
+.route-chip.route-rain {
+  color: #9cc4e8;
+  border-color: rgba(120, 170, 220, 0.55);
+  background: rgba(120, 170, 220, 0.09);
+}
+
+.route-chip.route-watch {
+  color: #b9b2a3;
+  border-color: rgba(169, 180, 194, 0.32);
+}
+
 .place {
   font-family: var(--mono);
   font-size: 10px;
@@ -811,6 +839,35 @@ a {
   vertical-align: 1px;
 }
 
+/* 分支入口徽章：金边 + 深色底，和普通选项明显区分 */
+.c-branch {
+  align-self: flex-start;
+  font-family: var(--mono);
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  padding: 3px 8px;
+  color: #f4dfa8;
+  background: rgba(201, 162, 39, 0.18);
+  border: 1px solid rgba(201, 162, 39, 0.6);
+  white-space: nowrap;
+}
+
+.choice.is-branch {
+  border-color: rgba(201, 162, 39, 0.42);
+  border-left: 3px solid rgba(201, 162, 39, 0.85);
+  background: linear-gradient(90deg, rgba(201, 162, 39, 0.09), rgba(255, 255, 255, 0.015) 62%);
+}
+
+.choice.is-branch:hover {
+  border-color: rgba(201, 162, 39, 0.75);
+  background: linear-gradient(90deg, rgba(201, 162, 39, 0.15), rgba(255, 255, 255, 0.02) 62%);
+}
+
+.choice.is-branch.locked {
+  background: rgba(255, 255, 255, 0.015);
+}
+
 .c-lock {
   font-size: 11px;
   line-height: 1.6;
@@ -966,6 +1023,48 @@ a {
 }
 
 /* 线索本 */
+.route-strip {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+  margin-top: 4px;
+  margin-bottom: 8px;
+}
+
+.route-pill {
+  font-family: var(--mono);
+  font-size: 9.5px;
+  letter-spacing: 0.1em;
+  padding: 3px 9px;
+  border: 1px dashed var(--line-2);
+  color: var(--ink-faint);
+}
+
+.route-pill.route-watch.on {
+  color: #d9d2c4;
+  border: 1px solid rgba(169, 180, 194, 0.45);
+  background: rgba(169, 180, 194, 0.1);
+}
+
+.route-pill.route-lin.on {
+  color: #9fe0b8;
+  border: 1px solid rgba(110, 231, 168, 0.55);
+  background: rgba(110, 231, 168, 0.1);
+}
+
+.route-pill.route-rain.on {
+  color: #9cc4e8;
+  border: 1px solid rgba(120, 170, 220, 0.6);
+  background: rgba(120, 170, 220, 0.12);
+}
+
+.route-desc {
+  margin-bottom: 16px;
+  font-size: 11.5px;
+  line-height: 1.8;
+  color: var(--ink-faint);
+}
+
 .clue-list {
   display: flex;
   flex-direction: column;
