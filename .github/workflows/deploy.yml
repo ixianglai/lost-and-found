@@ -28,6 +28,8 @@ jobs:
       - run: npm run build
         env:
           NEXT_PUBLIC_BASE_PATH: /${{ github.event.repository.name }}
+          # GitHub Pages 域名不在云服务白名单里，静态版关闭账号云同步入口，保持本地存档
+          NEXT_PUBLIC_CLOUD: "0"
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:

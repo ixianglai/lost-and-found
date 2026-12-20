@@ -110,6 +110,55 @@ export function unlockEnding(key: string): boolean {
   return true;
 }
 
+/* ---------------- 进度快照 / 合并（用于账号云同步） ---------------- */
+export interface ProgressSnapshot {
+  album: string[];
+  meta: Record<string, number>;
+  slots: SaveSlots;
+}
+
+export function snapshotProgress(): ProgressSnapshot {
+  readAlbum();
+  readSaves();
+  return {
+    album: [...memAlbum],
+    meta: { ...memAlbumMeta },
+    slots: JSON.parse(JSON.stringify(memSlots)) as SaveSlots,
+  };
+}
+
+/** 把另一份进度并入本地：图鉴取并集，存档按时间取较新的一份，永不丢数据 */
+export function mergeProgress(remote: Partial<ProgressSnapshot> | null | undefined): { added: number } {
+  if (!remote || typeof remote !== "object") return { added: 0 };
+  readAlbum();
+  readSaves();
+  let added = 0;
+  if (Array.isArray(remote.album)) {
+    remote.album.forEach((k) => {
+      if (typeof k === "string" && !memAlbum.includes(k)) {
+        memAlbum.push(k);
+        added += 1;
+      }
+    });
+  }
+  if (remote.meta && typeof remote.meta === "object") {
+    Object.entries(remote.meta).forEach(([k, v]) => {
+      if (typeof v === "number" && !memAlbumMeta[k]) memAlbumMeta[k] = v;
+    });
+  }
+  if (remote.slots && typeof remote.slots === "object") {
+    Object.entries(remote.slots).forEach(([id, slot]) => {
+      if (!slot || !slot.state || !slot.state.nodeId) return;
+      const cur = memSlots[id];
+      if (!cur || (slot.at ?? 0) > (cur.at ?? 0)) memSlots[id] = slot;
+    });
+  }
+  writeRaw(ALBUM_KEY, JSON.stringify(memAlbum));
+  writeRaw(ALBUM_META_KEY, JSON.stringify(memAlbumMeta));
+  writeRaw(SAVE_KEY, JSON.stringify(memSlots));
+  return { added };
+}
+
 /* ---------------- 进度码 ---------------- */
 function encodeBase64(text: string): string {
   if (typeof btoa === "function") return btoa(unescape(encodeURIComponent(text)));

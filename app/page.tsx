@@ -4,6 +4,8 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import { CLUES, ENDINGS, STORY } from "@/lib/story";
 import { readAlbum, readSaves } from "@/lib/save";
+import { setBgmMood } from "@/lib/bgm";
+import { PROGRESS_SYNCED_EVENT } from "@/lib/cloud";
 import { asset } from "@/lib/asset";
 
 const NODE_TOTAL = Object.keys(STORY).length;
@@ -18,6 +20,10 @@ export default function HomePage() {
   useEffect(() => {
     setUnlocked(readAlbum().length);
     setHasSave(!!readSaves().auto);
+    setBgmMood("calm");
+    const refresh = () => setUnlocked(readAlbum().length);
+    window.addEventListener(PROGRESS_SYNCED_EVENT, refresh);
+    return () => window.removeEventListener(PROGRESS_SYNCED_EVENT, refresh);
   }, []);
 
   return (

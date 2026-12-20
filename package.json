@@ -5,11 +5,12 @@
   "scripts": {
     "dev": "next dev -p 3200",
     "build": "next build",
-    "start": "next start -p 3200",
+    "start": "node serve.mjs",
     "test": "vitest run",
     "e2e": "node scripts/e2e.mjs"
   },
   "dependencies": {
+    "@tencent-ai/workbuddy-cloud-sdk": "^0.1.4-dev.7a7e653.202612091055",
     "next": "16.4.6",
     "react": "19.3.0",
     "react-dom": "19.3.0"

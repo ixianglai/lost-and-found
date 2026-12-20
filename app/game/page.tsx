@@ -17,6 +17,8 @@ import {
   solvePuzzle,
 } from "@/lib/engine";
 import { buildHint, type HintResult } from "@/lib/hint";
+import { moodForNode, setBgmMood } from "@/lib/bgm";
+import { PROGRESS_SYNCED_EVENT, schedulePush } from "@/lib/cloud";
 import { asset } from "@/lib/asset";
 import ChatPanel from "@/components/chat-panel";
 import type { Choice, ClueId, GameState } from "@/lib/types";
@@ -136,6 +138,23 @@ function GameBody() {
     setUnlockedNew(isNew);
   }, [state.nodeId]);
 
+  /* 背景音乐随剧情氛围切换：日常 / 异样 / 紧张 / 结局 */
+  useEffect(() => {
+    const n = STORY[state.nodeId];
+    setBgmMood(moodForNode(state.nodeId, n?.ending ?? null));
+  }, [state.nodeId]);
+
+  /* 账号同步：云端进度合并回来后刷新图鉴；本地每走一步延迟推送到账号 */
+  useEffect(() => {
+    const refresh = () => setAlbum(readAlbum());
+    window.addEventListener(PROGRESS_SYNCED_EVENT, refresh);
+    return () => window.removeEventListener(PROGRESS_SYNCED_EVENT, refresh);
+  }, []);
+
+  useEffect(() => {
+    schedulePush();
+  }, [state]);
+
   /* 假广告倒计时 */
   useEffect(() => {
     if (modal !== "ad") return;
@@ -251,6 +270,7 @@ function GameBody() {
       writeSlot(id, state);
       setConfirmSlot(null);
       setSaves(readSaves());
+      schedulePush();
       showToast(`已存档到「存档位 ${id.slice(1)}」`);
     } else {
       const slot = saves[id];
@@ -299,6 +319,7 @@ function GameBody() {
     }
     setAlbum(readAlbum());
     setSaves(readSaves());
+    schedulePush();
     showToast(added > 0 ? `导入成功 · 新增 ${added} 个结局` : "导入成功 · 进度已合并");
     setModal("save");
   }

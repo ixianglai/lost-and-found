@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { BOT_NAME, chatReply, type ChatSource } from "@/lib/chat";
+import { BOT_NAME, chatReply, openingLine, suggestFollowUps, type ChatSource } from "@/lib/chat";
 import type { GameState, StoryNode } from "@/lib/types";
 
 interface Msg {
@@ -9,8 +9,6 @@ interface Msg {
   text: string;
   source?: ChatSource;
 }
-
-const QUICK = ["3 号柜怎么开？", "我现在该做什么？", "值班手册写了什么？", "你是谁？"];
 
 const SOURCE_LABEL: Record<ChatSource, string> = {
   scene: "场景",
@@ -32,12 +30,9 @@ export default function ChatPanel({
   onClose: () => void;
 }) {
   const [msgs, setMsgs] = useState<Msg[]>([
-    {
-      role: "bot",
-      text: "我是值班助手「小失」。失物招领处的事可以问我——3 号柜、值班手册、今晚的规矩都行。我只依据你已经拿到的线索回答，不会剧透。",
-      source: "rule",
-    },
+    { role: "bot", text: openingLine(node, node.ending ?? null), source: "rule" },
   ]);
+  const [chips, setChips] = useState<string[]>(() => suggestFollowUps(state, node));
   const [input, setInput] = useState("");
   const [typing, setTyping] = useState(false);
   const logRef = useRef<HTMLDivElement>(null);
@@ -46,6 +41,17 @@ export default function ChatPanel({
   useEffect(() => {
     if (logRef.current) logRef.current.scrollTop = logRef.current.scrollHeight;
   }, [msgs, typing, open]);
+
+  /* 每次打开面板：如果还没聊过，刷新开场白与推荐问题到当前场景 */
+  useEffect(() => {
+    if (!open) return;
+    setChips(suggestFollowUps(state, node));
+    setMsgs((m) =>
+      m.length <= 1 ? [{ role: "bot", text: openingLine(node, node.ending ?? null), source: "rule" }] : m,
+    );
+    // 只在打开时刷新，不随每句输入重跑
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [open]);
 
   useEffect(() => {
     return () => {
@@ -65,6 +71,7 @@ export default function ChatPanel({
     if (timer.current) clearTimeout(timer.current);
     timer.current = setTimeout(() => {
       setMsgs((m) => [...m, { role: "bot", text: reply.text, source: reply.source }]);
+      setChips(reply.suggestions ?? suggestFollowUps(state, node));
       setTyping(false);
     }, 420);
   }
@@ -89,12 +96,12 @@ export default function ChatPanel({
           ))}
           {typing ? (
             <div className="chat-msg bot">
-              <div className="chat-bubble chat-typing">正在查线索本…</div>
+              <div className="chat-bubble chat-typing">小失正在翻线索本…</div>
             </div>
           ) : null}
         </div>
         <div className="chat-quick">
-          {QUICK.map((q) => (
+          {chips.map((q) => (
             <button key={q} type="button" className="chat-chip" onClick={() => send(q)} disabled={typing}>
               {q}
             </button>
@@ -110,7 +117,7 @@ export default function ChatPanel({
           <input
             value={input}
             onChange={(e) => setInput(e.target.value)}
-            placeholder="问小失：3 号柜怎么开？"
+            placeholder="随便问：3 号柜怎么开？我有点害怕…"
             maxLength={60}
             aria-label="向值班助手提问"
           />

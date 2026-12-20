@@ -34,6 +34,11 @@ async function title() {
 }
 
 async function run() {
+  if (process.env.SHARE_CODE) {
+    // WorkBuddy 发布链接需要 sharecode 换取访问 Cookie
+    await page.goto(`${BASE}/?sharecode=${process.env.SHARE_CODE}`);
+    await page.waitForTimeout(600);
+  }
   console.log("— 1. 主线：真结局 —");
   await page.goto(BASE + "/");
   await page.getByRole("link", { name: /开始游戏/ }).click();
@@ -154,18 +159,22 @@ async function run() {
   check((await bgmBtn.getAttribute("aria-pressed")) === "true", "再次点击恢复播放");
 
   console.log("— 5d. 场景 / 结局 / 封面插画 —");
+  async function imgLoaded(selector) {
+    await page.locator(selector).first().waitFor();
+    await page
+      .waitForFunction((sel) => {
+        const el = document.querySelector(sel);
+        return !!el && el.complete && el.naturalWidth > 0;
+      }, selector, { timeout: 8000 })
+      .catch(() => {});
+    return page.locator(selector).first().evaluate((el) => el.complete && el.naturalWidth > 0);
+  }
   await page.goto(BASE + "/game");
-  await page.locator(".scene-art img").first().waitFor();
-  const sceneOk = await page.locator(".scene-art img").first().evaluate((el) => el.complete && el.naturalWidth > 0);
-  check(sceneOk, "场景插画加载成功（start 节点 · 林晚）");
+  check(await imgLoaded(".scene-art img"), "场景插画加载成功（start 节点 · 林晚）");
   await page.goto(BASE + "/game?node=ending_true");
-  await page.locator(".ending-art img").first().waitFor();
-  const endingOk = await page.locator(".ending-art img").first().evaluate((el) => el.complete && el.naturalWidth > 0);
-  check(endingOk, "结局插画加载成功（END 07 物归原主）");
+  check(await imgLoaded(".ending-art img"), "结局插画加载成功（END 07 物归原主）");
   await page.goto(BASE + "/");
-  await page.locator(".home-art img").first().waitFor();
-  const coverOk = await page.locator(".home-art img").first().evaluate((el) => el.complete && el.naturalWidth > 0);
-  check(coverOk, "封面主视觉加载成功");
+  check(await imgLoaded(".home-art img"), "封面主视觉加载成功");
 
   console.log("— 5e. AI 对话（值班助手小失）—");
   await page.goto(BASE + "/game");

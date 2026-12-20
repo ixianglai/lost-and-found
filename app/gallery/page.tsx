@@ -5,6 +5,7 @@ import { useSearchParams } from "next/navigation";
 import { Suspense, useEffect, useState } from "react";
 import { ENDINGS } from "@/lib/story";
 import { formatTime, readAlbum, readAlbumMeta } from "@/lib/save";
+import { PROGRESS_SYNCED_EVENT } from "@/lib/cloud";
 import { asset } from "@/lib/asset";
 
 function GalleryBody() {
@@ -22,6 +23,16 @@ function GalleryBody() {
     setUnlocked(readAlbum());
     setMeta(readAlbumMeta());
   }, [params]);
+
+  /* 账号同步合并后刷新图鉴 */
+  useEffect(() => {
+    const refresh = () => {
+      setUnlocked(readAlbum());
+      setMeta(readAlbumMeta());
+    };
+    window.addEventListener(PROGRESS_SYNCED_EVENT, refresh);
+    return () => window.removeEventListener(PROGRESS_SYNCED_EVENT, refresh);
+  }, []);
 
   const total = Object.keys(ENDINGS).length;
 

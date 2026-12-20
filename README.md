@@ -3,7 +3,7 @@
 > LOST & FOUND
 > 今晚，你捡到了明天的东西。
 
-一款校园怪谈分支解谜游戏。Next.js 16 + React 19 + TypeScript + Vitest，纯前端、无后端、无数据库，本地运行。
+一款校园怪谈分支解谜游戏。Next.js 16 + React 19 + TypeScript + Vitest，纯前端静态站；离线可玩，可选账号云同步（WorkBuddy 云服务：登录 + 数据库）。
 
 ---
 
@@ -42,10 +42,11 @@
 - **提示系统（整活 + 结构化）**：底栏「看广告 · 获取提示」。点开是一段 3 秒的假广告（老陈泡面、失物招领处招夜班、会员卡余额不足……），倒计时结束后**直接给提示**并补 6% 电量。「会员免广告」会提示余额不足 ¥0.00。提示卡固定分「结论 / 依据」两段，依据只从**已获得**的线索本里检索（`lib/hint.ts`），检索不到就如实说明，不剧透未获得的线索。
 - **隐藏结局**：连续看 5 次广告后，最终选择会多出一项「接过值班章」→ END 06 代班。
 - **回退（第四面墙）**：随时「回到上一步」。退回 3 次，NPC 会问「你刚才，是不是往回退了一步？」；退回 6 次，他会说「别试了。我记得你每一次。」
-- **AI 对话（离线值班助手「小失」）**：底栏「问 AI」打开对话面板，玩家可以问 3 号柜、借书卡、值班手册、林晚、老陈、黑伞、电量或「我现在该做什么」。规则引擎（`lib/chat.ts`）沿用课程提示词的写法：先结论后依据、只检索已获得线索、查不到如实说、越界请求（写代码 / 翻译 / 天气等）一律拒绝。纯前端离线运行，不调用任何外部模型。
+- **AI 对话（离线值班助手「小失」）**：底栏「问 AI」打开对话面板。除了 3 号柜、借书卡、值班手册、林晚、老陈、黑伞、电量、「我现在该做什么」这些话题，小失还能接住寒暄、吐槽、害怕求安慰、聊雨和打雷、问时间、讲冷笑话，以及**任何关于已获得线索的追问**（`retrieveKnown` 用二字切片在「已获得的线索 + 当前场景」里做相似度检索，换种说法也能查到）。每次回答附带追问建议（随场景与线索动态变化），开场白也随章节氛围变化。规则引擎（`lib/chat.ts`）沿用课程提示词的写法：先结论后依据、只检索已获得线索、查不到如实说、越界请求（写代码 / 翻译 / 作业等）一律拒绝。纯前端离线运行，不调用任何外部模型。
 - **插画（场景 + 结局 + 人物）**：封面、关键场景（值班台、3 号柜、暗格黑伞、走廊人影、00:00 门口）和 7 个结局各配一张暗色插画；学姐林晚、旧校服失主陈默有固定形象。图片放在 `public/images/`，统一压成 1280 宽 WebP（每张 17–45 KB），已解锁结局在图鉴里才显示缩略图。
-- **背景音乐（程序化合成）**：`lib/bgm.ts` 用 Web Audio API 现场合成怪谈氛围 BGM——低频 drone 铺底 + 低通白噪声雨声 + 随机五声音阶八音盒音符，不依赖任何音频文件，无版权问题。浏览器要求首次点击 / 按键后才会出声；右下角 `♫` 按钮可随时静音，开关状态记在 `localStorage`（`lost-found.bgm.v1`）。
+- **背景音乐（程序化合成 · 雨夜 + 按事件切换）**：`lib/bgm.ts` 用 Web Audio API 现场合成雨夜氛围——三层雨声（高频雨丝嘶声 + 中频雨声主体 + 远处隆隆声，带阵风起伏）、随机雨点敲窗、不定时远处雷声，再叠低频 drone、慢呼吸和弦垫和带走廊回响的八音盒。**氛围随剧情事件切换**（`moodForNode`）：日常值班 `calm`（稀疏八音盒）、异样 `unease`（小二度、雨变闷）、紧张 `tense`（心跳 + 滴答 + 低音脉冲）、终局 `dread`（不协和低音簇、雷更近）、温暖结局 `ending_warm`（大调、雨停一半）、暗色结局 `ending_dark`、关机结局 `silence`（雨声退远只剩低鸣）。切换时雨声不断，只交叉淡化音乐层。不依赖任何音频文件；浏览器要求首次点击 / 按键后才会出声；右下角 `♫` 可随时静音，开关状态记在 `localStorage`（`lost-found.bgm.v1`）。
 - **存档系统**：自动存档（每步覆盖，走到结局清空）+ 3 个手动存档位（二次确认覆盖、可单独删除）+ **进度码**（base64 导出/导入图鉴与存档，跨浏览器/跨地址带走进度）。
+- **账号与云同步**：右下角「账」按钮打开账号面板，支持**手机号验证码**、**微信扫码**、**WorkBuddy 账号**三种登录（首次登录自动注册）。登录后结局图鉴与存档按账号保存到云端（表 `lost_found_progress`，`owner_id = auth.uid()` + 仅本人可读写的 RLS 策略），换设备、清缓存、无痕窗口登录后都能恢复：图鉴取并集、存档按时间取新（`lib/save.ts` 的 `snapshotProgress` / `mergeProgress`），本地每走一步延迟推送。未登录时一切照旧，纯本地离线可玩。GitHub Pages 静态版通过 `NEXT_PUBLIC_CLOUD=0` 关闭账号入口（域名不在云服务白名单内）。
 
 ### 七个结局
 
@@ -75,21 +76,26 @@ lost-and-found/
 │   └── globals.css
 ├── components/
 │   ├── bgm-toggle.tsx     # 右下角 BGM 开关（首次交互后启动）
-│   └── chat-panel.tsx     # 值班助手对话面板
+│   ├── chat-panel.tsx     # 值班助手对话面板（动态追问建议）
+│   └── account-button.tsx # 右下角账号按钮 + 登录 / 同步面板
 ├── lib/
 │   ├── types.ts           # 节点 / 选项 / 谜题 / 状态类型
 │   ├── story.ts           # 剧情数据：CLUES / ENDINGS / STORY（纯数据）
 │   ├── engine.ts          # 纯函数引擎：效果、条件、谜题、失败判定、广告
 │   ├── hint.ts            # 结构化提示：结论 + 依据，只检索已获得线索
-│   ├── bgm.ts             # Web Audio 合成环境 BGM（无音频文件）
-│   ├── chat.ts            # 离线值班助手「小失」：规则对话，只读已获得线索
+│   ├── bgm.ts             # Web Audio 合成雨夜 BGM：雨声 / 雷声 / 7 种事件氛围
+│   ├── chat.ts            # 离线值班助手「小失」：规则对话 + 已获得线索检索
+│   ├── cloud.ts           # 账号登录（手机验证码 / 微信 / WorkBuddy）与云同步
 │   ├── asset.ts           # 静态资源路径（拼接 GitHub Pages basePath）
-│   └── save.ts            # 存档槽、图鉴并集、进度码
+│   └── save.ts            # 存档槽、图鉴并集、进度码、进度快照与合并
 ├── public/images/         # 15 张 WebP 插画（封面 / 场景 / 人物 / 7 个结局）
 ├── tests/
 │   ├── engine.test.ts     # 38 个单元测试（引擎 + 剧情完整性）
 │   ├── hint.test.ts       # 6 个单元测试（提示检索与不剧透）
-│   └── chat.test.ts       # 8 个单元测试（AI 对话边界与不剧透）
+│   ├── chat.test.ts       # 12 个单元测试（对话边界、闲聊、线索检索、追问建议）
+│   ├── bgm.test.ts        # 5 个单元测试（节点 / 结局 → 氛围映射）
+│   └── save.test.ts       # 3 个单元测试（云同步的进度合并：图鉴并集、存档取新）
+├── serve.mjs              # 生产静态服务（把 out/ 挂在 $PORT，供 WorkBuddy 发布）
 ├── scripts/e2e.mjs        # 端到端测试（需先启动服务）
 └── docs/                  # 预览截图 + 规格 / 测试计划 / 验收报告
 ```
@@ -102,9 +108,9 @@ lost-and-found/
 | --- | --- |
 | spec 驱动（Requirements + Scenario） | `docs/spec.md`：把玩法、门控、提示、存档、完整性写成可验证的场景 |
 | 测试计划（需求 → 实现位置 → 测试手段） | `docs/test-plan.md`：每条需求对应实现文件与验证方式 |
-| 验收报告（F/R 用例、PASS/FAIL、证据） | `docs/test-report.md`：13 条用例全部 PASS，附截图与命令输出 |
+| 验收报告（F/R 用例、PASS/FAIL、证据） | `docs/test-report.md`：17 条用例，16 条 PASS + 1 条待账号实测，附截图与命令输出 |
 | 结构化提示词（先结论后依据、禁止编造、检索不到如实说） | `lib/hint.ts`：提示卡输出「结论 / 依据 / 来源」，依据只来自已获得线索 |
-| 分层记忆（会话 / 长期记忆） | 自动存档（当前局）+ 3 个手动槽（长期）+ 图鉴并集（跨周目）+ 进度码（跨设备） |
+| 分层记忆（会话 / 长期记忆） | 自动存档（当前局）+ 3 个手动槽（长期）+ 图鉴并集（跨周目）+ 进度码（跨设备）+ 账号云同步（跨设备、跨缓存） |
 | 客服 Agent 规则（先查资料、检索不到如实说、越界拒绝） | `lib/chat.ts`：值班助手「小失」的离线对话，只依据已获得线索回答 |
 
 ### 数据设计
@@ -119,18 +125,18 @@ lost-and-found/
 npm install          # 首次安装依赖
 npm run dev          # 开发模式 http://localhost:3200
 npm run build        # 生产构建（检查 TypeScript）
-npm run start        # 跑生产包 http://localhost:3200
+npm run start        # 跑生产包（serve.mjs 把 out/ 挂在 $PORT，默认 3000）
 ```
 
 ### 测试
 
 ```bash
-npm run test         # Vitest：52 个单元测试（engine 38 + hint 6 + chat 8）
+npm run test         # Vitest：64 个单元测试（engine 38 + hint 6 + chat 12 + bgm 5 + save 3）
 npm run start        # 另开一个终端启动服务
 npm run e2e          # 端到端：走完真结局、图鉴、门控、存档、广告
 ```
 
-`e2e` 默认用本机 Microsoft Edge（`C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe`），可用环境变量 `EDGE_PATH` 覆盖。
+`e2e` 默认用本机 Microsoft Edge（`C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe`），可用环境变量 `EDGE_PATH` 覆盖；对发布链接跑时加 `BASE_URL=https://lost-found-night.app.workbuddy.host SHARE_CODE=CVPVUDJMZ6`。
 
 ### 演示深链
 
@@ -156,7 +162,8 @@ npm run e2e          # 端到端：走完真结局、图鉴、门控、存档、
 
 ## 七、一些说明
 
-- 结局图鉴只做并集，永不覆盖；旧数据在 `localStorage`，清浏览器缓存会丢，重要进度请用「进度码」备份。
+- 结局图鉴只做并集，永不覆盖；未登录时数据只在 `localStorage`，清浏览器缓存会丢——登录账号（云同步）或用「进度码」备份。
+- 线上地址：WorkBuddy 发布版（带账号云同步）`https://lost-found-night.app.workbuddy.host/?sharecode=CVPVUDJMZ6`；GitHub Pages 版（纯本地存档）`https://ixianglai.github.io/lost-and-found/`。
 - 当前环境不允许写 `localStorage` 时静默退回内存，本局照常可玩。
 - 进度码键名：`lost-found.saves.v1` / `lost-found.album.v1` / `lost-found.albumMeta.v1`。
 - BGM 开关键名：`lost-found.bgm.v1`（`1` 开 / `0` 关）。BGM 在首次点击或按键后才启动，这是浏览器自动播放策略的限制。

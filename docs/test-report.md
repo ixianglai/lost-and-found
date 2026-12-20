@@ -4,14 +4,14 @@
 | --- | --- |
 | 验收功能 | 《失物招领处·夜班》核心玩法、结构化提示、存档图鉴与剧情完整性 |
 | 验收依据 | `docs/spec.md` 全部需求条目 |
-| 版本与环境 | 提交 `5766988` 之后的本地构建；Windows + Edge（playwright-core 无头）；`npm run build` 静态导出 |
+| 版本与环境 | 本轮提交后的本地构建与 WorkBuddy 发布链接；Windows + Edge（playwright-core 无头）；`npm run build` 静态导出 |
 | 执行人及日期 | 项目组，2026-12-20 |
 
 ## 验收结论
 
 - **结论**：通过
-- **统计**：共 15 项，PASS 15 项，FAIL 0 项，BLOCKED 0 项，NOT RUN 0 项。
-- **依据**：单元测试 52 项全过（`tests/engine.test.ts` 38 项、`tests/hint.test.ts` 6 项、`tests/chat.test.ts` 8 项）；端到端脚本 `scripts/e2e.mjs` 全部步骤通过；`next build` 4 个路由静态预渲染成功；移动端 390px 无横向溢出。
+- **统计**：共 17 项，PASS 16 项，待账号实测 1 项，FAIL 0 项，BLOCKED 0 项，NOT RUN 0 项。
+- **依据**：单元测试 64 项全过（`tests/engine.test.ts` 38 项、`tests/hint.test.ts` 6 项、`tests/chat.test.ts` 12 项、`tests/bgm.test.ts` 5 项、`tests/save.test.ts` 3 项）；端到端脚本 `scripts/e2e.mjs` 在本地与发布链接均全部通过；`next build` 静态预渲染成功；移动端 390px 无横向溢出。
 
 ## 用例执行结果
 
@@ -27,6 +27,8 @@
 | F-08 | 390px 宽度打开游戏 | 无横向溢出 | 布局完整，无横向滚动 | PASS | `docs/preview-mobile.png` |
 | F-09 | 无线索时问「3 号柜怎么开」 | 不出现 0427，提示先翻登记表 | 回复给出方向且无 0427 | PASS | `docs/preview-chat.png`、`tests/chat.test.ts` |
 | F-10 | 问「帮我写一个快速排序」 | 拒绝并引回失物招领处话题 | 返回边界说明，不提供代码 | PASS | `docs/preview-chat.png`、e2e 第 5e 段 |
+| F-11 | 日常 → 异样 → 紧张 → 结局节点切换 | 每个节点对应不同 BGM 氛围，雨声持续不断 | 5 个节点映射出 6 种氛围（含结局收束曲），切换只交叉淡化音乐层 | PASS | `tests/bgm.test.ts`、e2e 第 5c 段 |
+| F-12 | 账号面板：手机号校验、WorkBuddy 登录跳转、数据表与 RLS | 能发起登录；登录后图鉴 / 存档按账号隔离保存 | 面板可打开，空手机号提示格式错误，WorkBuddy 登录跳转到授权页；`lost_found_progress` 表已建并启用 4 条 owner-only RLS 策略 | PASS（登录后跨设备同步待真实账号实测） | 发布链接实测、`lib/cloud.ts`、`lib/save.ts` `mergeProgress`、`tests/save.test.ts` |
 | R-01 | 电量归零 | 进入 END 03 关机 | `failureOf` 返回 `ending_off` | PASS | `tests/engine.test.ts` 失败判定用例 |
 | R-02 | 走廊碰水 | 进入 END 05 失常 | 选项直达 `ending_mad` | PASS | `tests/engine.test.ts` 失常结局用例 |
 | R-03 | 看满 5 次广告后到最终节点 | 出现隐藏选项「接过值班章」 | `hintMaster` 写入，选项可见可选 | PASS | `tests/engine.test.ts` 隐藏结局用例 |
@@ -38,12 +40,13 @@
 - 无遗留问题。
 - 已修复并回归的历史问题：
   - 图鉴 1/9 → 0/9：读档时用存储结果覆盖内存，改为并集合并。
+  - 图鉴在无痕 / 预览面板 / 清缓存后归零：`localStorage` 本身不持久，新增账号登录与云端进度同步（图鉴并集 + 存档按时间取新），登录后换设备、清缓存都能恢复。
   - 开柜后再次要求输入 0427：`desk2` 的「去开 3 号柜」改为「回 3 号柜前」，直达已打开的柜子。
   - 双数值臃肿：只保留手机电量一条数值条，危险选项的掉电代价提高。
 
 ## 关键证据
 
-- 单元测试：`npm test` → `Test Files 3 passed (3)`、`Tests 52 passed (52)`
-- 端到端：`npm run e2e` → `✅ 全部通过`（含 5b 无循环、6 无控制台报错）
+- 单元测试：`npm test` → `Test Files 5 passed (5)`、`Tests 64 passed (64)`
+- 端到端：`npm run e2e` → `✅ 全部通过`（本地与 https://lost-found-night.app.workbuddy.host/?sharecode=CVPVUDJMZ6 ，含 5b 无循环、5c BGM、5d 插画、5e AI 对话、6 无控制台报错）
 - 构建：`npm run build` → `/`、`/gallery`、`/game`、`/icon.svg` 静态预渲染
 - 截图：`docs/preview-cover.png`、`preview-game.png`、`preview-locked.png`、`preview-puzzle.png`、`preview-ad.png`、`preview-hint.png`、`preview-save.png`、`preview-chat.png`、`preview-ending.png`、`preview-gallery.png`、`preview-mobile.png`

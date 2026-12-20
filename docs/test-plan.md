@@ -2,7 +2,7 @@
 
 - 版本：v1.0（2026-12-20）
 - 依据：`docs/spec.md`、`lib/story.ts`、`lib/engine.ts`、`lib/hint.ts`、`lib/save.ts`、`app/**`
-- 范围：开局与电量、选项门控、线索、谜题、提示系统、存档与图鉴、剧情完整性与无循环、演示深链、移动端布局
+- 范围：开局与电量、选项门控、线索、谜题、提示系统、存档与图鉴、剧情完整性与无循环、演示深链、移动端布局、BGM 雨夜氛围与事件切换、账号与云同步
 - 约束：只改游戏代码与测试，不改课程原始资料
 
 ---
@@ -18,7 +18,9 @@
 | 线索去重与 6 条线索可获得 | `lib/engine.ts`：`applyEffects`；`lib/story.ts`：`CLUES` | 单元测试 |
 | 谜题判定与答错扣电 | `lib/engine.ts`：`solvePuzzle`；`lib/story.ts`：`locker3`、`quiz_rule` | 单元测试 |
 | 结构化提示（结论 + 依据、不剧透） | `lib/hint.ts`：`buildHint`、`retrieveClues`；`app/game/page.tsx` 提示卡 | 单元测试 + 端到端 |
-| 值班助手对话（不剧透、越界拒绝） | `lib/chat.ts`：`chatReply`；`components/chat-panel.tsx` | 单元测试 + 端到端 |
+| 值班助手对话（不剧透、越界拒绝、闲聊与线索检索） | `lib/chat.ts`：`chatReply`、`retrieveKnown`、`suggestFollowUps`；`components/chat-panel.tsx` | 单元测试 + 端到端 |
+| BGM 雨夜氛围与事件切换 | `lib/bgm.ts`：`moodForNode`、`setBgmMood`、雨声 / 雷声 / 各氛围音乐层；`app/game/page.tsx` | 单元测试 + 端到端 |
+| 账号登录与云端进度同步 | `lib/cloud.ts`、`components/account-button.tsx`、`lib/save.ts`：`snapshotProgress`、`mergeProgress` | 单元测试（合并逻辑）+ 线上验证 |
 | 广告补电与 5 次解锁隐藏标记 | `lib/engine.ts`：`applyAd`；`app/game/page.tsx`：`finishAd` | 单元测试 + 端到端 |
 | 自动存档、手动槽覆盖确认 | `lib/save.ts`：`readSaves`、`writeSlot`、`dropSlot`；`app/game/page.tsx` 存档弹窗 | 端到端 |
 | 图鉴并集、进度码导入导出 | `lib/save.ts`：`readAlbum`、`unlockEnding`、`exportCode`、`importCode` | 端到端 |
@@ -34,7 +36,9 @@
 
 - `lib/engine.ts`：状态创建、效果叠加、条件判断、节点进入、选项选择、谜题求解、失败判定、广告、进度
 - `lib/hint.ts`：线索检索、结构化提示、不剧透约束
-- `lib/chat.ts`：值班助手规则对话、边界拒绝、不剧透
+- `lib/chat.ts`：值班助手规则对话、边界拒绝、不剧透、闲聊与已获得线索检索
+- `lib/bgm.ts`：节点 / 结局到氛围的映射、氛围切换状态
+- `lib/save.ts`：进度快照与合并（图鉴并集、存档按时间取新）
 - `lib/story.ts`：节点完整性、可达性、线索与标记出处
 
 ### 2.2 页面与交互层（端到端，playwright-core + 本机 Edge）
@@ -51,8 +55,8 @@
 | 层级 | 工具 | 覆盖内容 | 通过标准 |
 | --- | --- | --- | --- |
 | 类型检查 | `npx tsc --noEmit` | 全项目 strict 类型 | 0 错误 |
-| 单元测试 | `npm test`（Vitest） | 引擎、提示、对话、剧情完整性 | 52 个用例全过 |
-| 端到端 | `npm run e2e` | 真结局、图鉴、锁定原因、存档、广告提示、无循环、无控制台报错 | 全部步骤通过 |
+| 单元测试 | `npm test`（Vitest） | 引擎、提示、对话、BGM、剧情完整性 | 64 个用例全过 |
+| 端到端 | `npm run e2e` | 真结局、图鉴、锁定原因、存档、广告提示、无循环、BGM 开关、插画、AI 对话、无控制台报错 | 全部步骤通过（本地与发布链接） |
 | 构建 | `npm run build` | 静态导出 4 个路由 | 构建成功 |
 | 人工验收 | 浏览器 / 手机 | 视觉、文案、移动端 | 无溢出、无错位 |
 
@@ -74,6 +78,8 @@
 | F-08 | 390px 宽度打开游戏 | 无横向滚动条 |
 | F-09 | 无线索时问「3 号柜怎么开」 | 回复给方向，不出现 0427 |
 | F-10 | 问「帮我写一个快速排序」 | 拒绝并引回失物招领处话题 |
+| F-11 | 依次进入日常 / 异样 / 紧张 / 结局节点 | 氛围依次为 calm / unease / tense / ending_warm 等，BGM 不中断地交叉淡化 |
+| F-12 | 登录账号后清空本地存储再打开图鉴 | 云端进度合并回本地，图鉴与存档恢复；退出登录后本地仍保留 |
 
 ### 4.2 回归用例（R）
 

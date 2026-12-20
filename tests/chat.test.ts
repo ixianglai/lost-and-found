@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { chatReply } from "@/lib/chat";
+import { chatReply, openingLine, retrieveKnown, suggestFollowUps } from "@/lib/chat";
 import { STORY } from "@/lib/story";
 import { createState } from "@/lib/engine";
 import type { GameState } from "@/lib/types";
@@ -57,5 +57,52 @@ describe("值班助手「小失」", () => {
   it("空输入给出引导", () => {
     const r = chatReply("   ", createState(), STORY.start);
     expect(r.text).toContain("还没输入");
+  });
+
+  it("能接住寒暄、吐槽、害怕和闲聊，而不是只会固定问题", () => {
+    const hello = chatReply("你好", createState(), STORY.start);
+    expect(hello.source).toBe("rule");
+    expect(hello.text.length).toBeGreaterThan(4);
+
+    const fear = chatReply("我有点害怕", createState(), STORY.photo);
+    expect(fear.source).toBe("rule");
+    expect(fear.text).toMatch(/线索本|存档|手册|深呼吸/);
+
+    const joke = chatReply("讲个笑话", createState(), STORY.desk);
+    expect(joke.source).toBe("rule");
+
+    const rain = chatReply("外面还在下雨吗", createState(), STORY.start);
+    expect(rain.text).toMatch(/雨/);
+
+    const time = chatReply("现在几点了", createState(), STORY.knock);
+    expect(time.text).toContain("23:10");
+  });
+
+  it("用任意说法问已获得的线索，都能检索到对应记录", () => {
+    const s: GameState = { ...createState(), clues: ["guard"] };
+    const r = chatReply("每年都来是什么意思", s, STORY.desk2);
+    expect(r.source).toBe("clue");
+    expect(r.text).toContain("老陈的话");
+
+    // 没获得的线索不参与检索
+    expect(retrieveKnown("每年都来是什么意思", createState(), STORY.desk2)).toBeNull();
+  });
+
+  it("每次回答都会带上追问建议，且不超过 4 条", () => {
+    const r = chatReply("你是谁", createState(), STORY.start);
+    expect(r.suggestions && r.suggestions.length).toBeGreaterThan(0);
+    expect(r.suggestions!.length).toBeLessThanOrEqual(4);
+    const tips = suggestFollowUps(createState(), STORY.start);
+    expect(tips).toContain("我现在该做什么？");
+    expect(new Set(tips).size).toBe(tips.length);
+  });
+
+  it("开场白随场景氛围变化", () => {
+    const early = openingLine(STORY.start, null);
+    const late = openingLine(STORY.knock, null);
+    const good = openingLine(STORY.ending_true, "true");
+    expect(early).toContain("小失");
+    expect(late).not.toBe(early);
+    expect(good).toContain("这一班");
   });
 });

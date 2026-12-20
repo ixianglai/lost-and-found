@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import BgmToggle from "@/components/bgm-toggle";
+import AccountButton from "@/components/account-button";
 import "./globals.css";
 
 export const metadata: Metadata = {
@@ -13,6 +14,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       <body>
         {children}
         <BgmToggle />
+        <AccountButton />
       </body>
     </html>
   );
