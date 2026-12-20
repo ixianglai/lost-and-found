@@ -153,6 +153,20 @@ async function run() {
   await bgmBtn.click();
   check((await bgmBtn.getAttribute("aria-pressed")) === "true", "再次点击恢复播放");
 
+  console.log("— 5d. 场景 / 结局 / 封面插画 —");
+  await page.goto(BASE + "/game");
+  await page.locator(".scene-art img").first().waitFor();
+  const sceneOk = await page.locator(".scene-art img").first().evaluate((el) => el.complete && el.naturalWidth > 0);
+  check(sceneOk, "场景插画加载成功（start 节点 · 林晚）");
+  await page.goto(BASE + "/game?node=ending_true");
+  await page.locator(".ending-art img").first().waitFor();
+  const endingOk = await page.locator(".ending-art img").first().evaluate((el) => el.complete && el.naturalWidth > 0);
+  check(endingOk, "结局插画加载成功（END 07 物归原主）");
+  await page.goto(BASE + "/");
+  await page.locator(".home-art img").first().waitFor();
+  const coverOk = await page.locator(".home-art img").first().evaluate((el) => el.complete && el.naturalWidth > 0);
+  check(coverOk, "封面主视觉加载成功");
+
   console.log("— 6. 无控制台报错 —");
   check(errors.length === 0, errors.length ? errors.join(" | ") : "没有 pageerror / console.error");
 }

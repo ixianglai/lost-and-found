@@ -29,9 +29,10 @@ export const CLUES: Record<ClueId, { title: string; body: string }> = {
   },
 };
 
-export const ENDINGS: Record<EndingKey, { code: string; title: string; grade: string; desc: string; text: string[] }> = {
+export const ENDINGS: Record<EndingKey, { code: string; title: string; grade: string; desc: string; text: string[]; image?: string }> = {
   handover: {
     code: "END 01",
+    image: "/images/ending_handover.webp",
     title: "交班",
     grade: "NORMAL",
     desc: "你按手册做完了一切，准时交班。只是值班室的窗边，好像一直站着一个人。",
@@ -46,6 +47,7 @@ export const ENDINGS: Record<EndingKey, { code: string; title: string; grade: st
   },
   thirteenth: {
     code: "END 02",
+    image: "/images/ending_thirteenth.webp",
     title: "第十三件",
     grade: "BAD",
     desc: "你在第 13 行写下了自己的名字。第二天，失物招领处多了一件失物。",
@@ -58,6 +60,7 @@ export const ENDINGS: Record<EndingKey, { code: string; title: string; grade: st
   },
   off: {
     code: "END 03",
+    image: "/images/ending_off.webp",
     title: "关机",
     grade: "BAD",
     desc: "手机没电了。值班室的最后一盏灯，也跟着灭了。",
@@ -71,6 +74,7 @@ export const ENDINGS: Record<EndingKey, { code: string; title: string; grade: st
   },
   false: {
     code: "END 04",
+    image: "/images/ending_false.webp",
     title: "迎新",
     grade: "FALSE",
     desc: "原来一切都是戏剧社的迎新整蛊。你笑了，然后想起那把伞。",
@@ -84,6 +88,7 @@ export const ENDINGS: Record<EndingKey, { code: string; title: string; grade: st
   },
   mad: {
     code: "END 05",
+    image: "/images/ending_mad.webp",
     title: "失常",
     grade: "BAD",
     desc: "你碰了那滩水。后来，你开始觉得桌上每一件失物都在叫你的名字。",
@@ -97,6 +102,7 @@ export const ENDINGS: Record<EndingKey, { code: string; title: string; grade: st
   },
   sub: {
     code: "END 06",
+    image: "/images/ending_sub.webp",
     title: "代班",
     grade: "HIDDEN",
     desc: "你接过了值班章。2003 年那个人，也是这么留下来的。",
@@ -111,6 +117,7 @@ export const ENDINGS: Record<EndingKey, { code: string; title: string; grade: st
   },
   true: {
     code: "END 07",
+    image: "/images/ending_true.webp",
     title: "物归原主",
     grade: "TRUE",
     desc: "你把伞还给了他。雨停了，登记表第 13 行写着：已领。",
@@ -128,6 +135,7 @@ export const ENDINGS: Record<EndingKey, { code: string; title: string; grade: st
 export const STORY: Record<string, StoryNode> = {
   start: {
     id: "start",
+    image: "/images/lin_wan.webp",
     chapter: 1,
     place: "旧图书馆 · 一楼失物招领处",
     title: "夜班",
@@ -148,6 +156,7 @@ export const STORY: Record<string, StoryNode> = {
 
   manual: {
     id: "manual",
+    image: "/images/scene_desk.webp",
     chapter: 1,
     place: "值班台",
     title: "三条规矩",
@@ -182,6 +191,7 @@ export const STORY: Record<string, StoryNode> = {
 
   desk: {
     id: "desk",
+    image: "/images/scene_desk.webp",
     chapter: 1,
     place: "值班台",
     title: "值班台",
@@ -199,6 +209,7 @@ export const STORY: Record<string, StoryNode> = {
 
   inventory: {
     id: "inventory",
+    image: "/images/scene_desk.webp",
     chapter: 1,
     place: "值班台",
     title: "十三件",
@@ -217,6 +228,7 @@ export const STORY: Record<string, StoryNode> = {
 
   envelope: {
     id: "envelope",
+    image: "/images/scene_desk.webp",
     chapter: 1,
     place: "值班台",
     title: "借书卡",
@@ -292,6 +304,7 @@ export const STORY: Record<string, StoryNode> = {
 
   oldlog: {
     id: "oldlog",
+    image: "/images/scene_desk.webp",
     chapter: 2,
     place: "值班台",
     title: "2003",
@@ -326,6 +339,7 @@ export const STORY: Record<string, StoryNode> = {
 
   door: {
     id: "door",
+    image: "/images/scene_locker.webp",
     chapter: 2,
     place: "走廊",
     title: "门口",
@@ -344,6 +358,7 @@ export const STORY: Record<string, StoryNode> = {
 
   figure: {
     id: "figure",
+    image: "/images/scene_figure.webp",
     chapter: 2,
     place: "走廊",
     title: "还没到时间",
@@ -362,6 +377,7 @@ export const STORY: Record<string, StoryNode> = {
 
   knock: {
     id: "knock",
+    image: "/images/scene_figure.webp",
     chapter: 3,
     place: "值班室门口",
     title: "23:10",
@@ -383,6 +399,7 @@ export const STORY: Record<string, StoryNode> = {
 
   ask: {
     id: "ask",
+    image: "/images/scene_figure.webp",
     chapter: 3,
     place: "值班室门口",
     title: "2003 级",
@@ -415,6 +432,7 @@ export const STORY: Record<string, StoryNode> = {
 
   give: {
     id: "give",
+    image: "/images/scene_figure.webp",
     chapter: 3,
     place: "值班室门口",
     title: "还伞",
@@ -448,6 +466,7 @@ export const STORY: Record<string, StoryNode> = {
 
   desk2: {
     id: "desk2",
+    image: "/images/scene_desk.webp",
     chapter: 3,
     place: "值班台",
     title: "23:20",
@@ -473,6 +492,7 @@ export const STORY: Record<string, StoryNode> = {
 
   guard: {
     id: "guard",
+    image: "/images/scene_locker.webp",
     chapter: 3,
     place: "保安室",
     title: "保安室",
@@ -491,6 +511,7 @@ export const STORY: Record<string, StoryNode> = {
 
   guard2: {
     id: "guard2",
+    image: "/images/scene_locker.webp",
     chapter: 3,
     place: "保安室",
     title: "二十三年",
@@ -507,6 +528,7 @@ export const STORY: Record<string, StoryNode> = {
 
   locker3: {
     id: "locker3",
+    image: "/images/scene_locker.webp",
     chapter: 4,
     place: "走廊尽头",
     title: "3 号柜",
@@ -529,6 +551,7 @@ export const STORY: Record<string, StoryNode> = {
 
   locker3_open: {
     id: "locker3_open",
+    image: "/images/scene_script.webp",
     chapter: 4,
     place: "走廊尽头",
     title: "夜间剧本",
@@ -553,6 +576,7 @@ export const STORY: Record<string, StoryNode> = {
 
   locker3_deep: {
     id: "locker3_deep",
+    image: "/images/scene_umbrella.webp",
     chapter: 4,
     place: "走廊尽头",
     title: "暗格",
@@ -572,6 +596,7 @@ export const STORY: Record<string, StoryNode> = {
 
   umbrella_take: {
     id: "umbrella_take",
+    image: "/images/scene_umbrella.webp",
     chapter: 4,
     place: "走廊",
     title: "黑伞",
@@ -605,6 +630,7 @@ export const STORY: Record<string, StoryNode> = {
 
   quiz_rule: {
     id: "quiz_rule",
+    image: "/images/scene_script.webp",
     chapter: 4,
     place: "值班台",
     title: "第四条",
@@ -633,6 +659,7 @@ export const STORY: Record<string, StoryNode> = {
 
   quiz_ok: {
     id: "quiz_ok",
+    image: "/images/scene_script.webp",
     chapter: 4,
     place: "值班台",
     title: "字迹很新",
@@ -651,6 +678,7 @@ export const STORY: Record<string, StoryNode> = {
 
   final: {
     id: "final",
+    image: "/images/scene_final.webp",
     chapter: 5,
     place: "值班台",
     title: "00:00",

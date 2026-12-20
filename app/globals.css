@@ -1340,10 +1340,88 @@ a {
 
 @media (max-width: 480px) {
   .bgm-toggle {
-    right: 10px;
-    bottom: calc(70px + env(safe-area-inset-bottom));
-    width: 34px;
-    height: 34px;
-    font-size: 14px;
+    right: 8px;
+    bottom: calc(64px + env(safe-area-inset-bottom));
+    width: 30px;
+    height: 30px;
+    font-size: 13px;
+    opacity: 0.85;
+  }
+}
+
+/* 插画：封面 / 场景 / 结局 / 图鉴缩略图 */
+.home-art,
+.scene-art,
+.ending-art,
+.ending-thumb {
+  position: relative;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: #050607;
+}
+
+.home-art img,
+.scene-art img,
+.ending-art img,
+.ending-thumb img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.home-art::after,
+.scene-art::after,
+.ending-art::after,
+.ending-thumb::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: radial-gradient(ellipse at center, transparent 52%, rgba(4, 5, 7, 0.6) 100%);
+  box-shadow: inset 0 0 60px rgba(0, 0, 0, 0.55);
+}
+
+.home-art {
+  margin-top: 22px;
+  aspect-ratio: 16 / 9;
+  max-height: 320px;
+}
+
+.scene-art {
+  margin-top: 18px;
+  aspect-ratio: 16 / 9;
+  max-height: 300px;
+  animation: fadeUp 0.5s ease both;
+}
+
+.ending-art {
+  margin-top: 24px;
+  max-width: 600px;
+  aspect-ratio: 16 / 9;
+  max-height: 340px;
+  animation: fadeUp 0.6s ease both;
+}
+
+.ending-thumb {
+  margin: 10px 0 12px;
+  aspect-ratio: 16 / 9;
+  max-height: 150px;
+  border-radius: 6px;
+}
+
+@media (max-width: 560px) {
+  .home-art,
+  .scene-art {
+    max-height: 210px;
+  }
+
+  .ending-art {
+    max-height: 230px;
+  }
+
+  .ending-thumb {
+    max-height: 120px;
   }
 }

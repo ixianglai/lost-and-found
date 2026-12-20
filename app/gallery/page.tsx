@@ -5,6 +5,7 @@ import { useSearchParams } from "next/navigation";
 import { Suspense, useEffect, useState } from "react";
 import { ENDINGS } from "@/lib/story";
 import { formatTime, readAlbum, readAlbumMeta } from "@/lib/save";
+import { asset } from "@/lib/asset";
 
 function GalleryBody() {
   const params = useSearchParams();
@@ -44,6 +45,11 @@ function GalleryBody() {
                 <span className="ending-code">{value.code}</span>
                 <span className={`grade grade-${value.grade.toLowerCase()}`}>{value.grade}</span>
               </div>
+              {open && value.image ? (
+                <div className="ending-thumb">
+                  <img src={asset(value.image)} alt={`${value.title} 结局插画`} width={1280} height={720} />
+                </div>
+              ) : null}
               <h3>{open ? value.title : "？？？"}</h3>
               <p>{open ? value.desc : "还有一件失物没有领走。"}</p>
               {when ? <span className="ending-when">{when} 解锁</span> : null}

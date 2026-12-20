@@ -17,6 +17,7 @@ import {
   solvePuzzle,
 } from "@/lib/engine";
 import { buildHint, type HintResult } from "@/lib/hint";
+import { asset } from "@/lib/asset";
 import type { Choice, ClueId, GameState } from "@/lib/types";
 import {
   MANUAL_SLOTS,
@@ -309,6 +310,16 @@ function GameBody() {
           <div className="ending-code-big">{ending.code}</div>
           <h2 className="ending-title">{ending.title}</h2>
           <span className={`grade grade-${ending.grade.toLowerCase()}`}>{ending.grade} END</span>
+          {ending.image ? (
+            <figure className="ending-art">
+              <img
+                src={asset(ending.image)}
+                alt={`${ending.title} 结局插画`}
+                width={1280}
+                height={720}
+              />
+            </figure>
+          ) : null}
           <div className="ending-body">
             {ending.text.map((line, i) => (
               <p key={i} style={{ animationDelay: `${i * 0.12}s` }}>
@@ -374,6 +385,17 @@ function GameBody() {
           节点 {Math.max(1, state.visited.length)} / {NODE_TOTAL}
         </span>
       </section>
+
+      {node.image ? (
+        <figure className="scene-art">
+          <img
+            src={asset(node.image)}
+            alt={`${node.title} 场景插画`}
+            width={1280}
+            height={720}
+          />
+        </figure>
+      ) : null}
 
       <article className="prose">
         {node.text.map((line, i) => (

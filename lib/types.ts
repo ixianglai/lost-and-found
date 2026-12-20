@@ -62,6 +62,8 @@ export interface StoryNode {
   ending?: EndingKey;
   enter?: Effects;
   hint?: string;
+  /** 场景插画路径，如 /images/scene_desk.webp */
+  image?: string;
 }
 
 export interface GameState {

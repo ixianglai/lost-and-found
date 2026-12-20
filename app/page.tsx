@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import { CLUES, ENDINGS, STORY } from "@/lib/story";
 import { readAlbum, readSaves } from "@/lib/save";
+import { asset } from "@/lib/asset";
 
 const NODE_TOTAL = Object.keys(STORY).length;
 const CLUE_TOTAL = Object.keys(CLUES).length;
@@ -32,6 +33,14 @@ export default function HomePage() {
           20:00，你替学姐值夜班。桌上摊着一摞没人领走的失物，柜子最里面压着一个没有编号的信封。
           信封里是一张借书卡——照片是你，姓名是你，只有日期写着：明天。
         </p>
+        <figure className="home-art">
+          <img
+            src={asset("/images/cover.webp")}
+            alt="雨夜里的失物招领处门口，墙边靠着一把黑伞"
+            width={1280}
+            height={720}
+          />
+        </figure>
         <div className="home-actions">
           <Link className="btn primary" href="/game">
             开始游戏
