@@ -1,4 +1,4 @@
-export type ClueId = "manual" | "card" | "oldlog" | "script" | "umbrella" | "guard";
+export type ClueId = "manual" | "card" | "oldlog" | "script" | "umbrella" | "guard" | "course";
 
 export type EndingKey =
   | "handover"

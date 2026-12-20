@@ -144,6 +144,21 @@ async function run() {
   await pick("拿着稿子去等林晚");
   check((await title()) === "00:00", "可以从柜子继续推进到 00:00");
 
+  console.log("— 5c. 课程失物彩蛋 —");
+  await page.goto(BASE + "/game?node=desk");
+  await page.locator(".scene-head h2").waitFor();
+  await pick("翻翻抽屉里的课程失物");
+  check((await title()) === "课程失物", "进入课程失物支线");
+  await page.locator("button.mini", { hasText: "线索" }).click();
+  const clueText = (await page.locator(".clue-list").textContent()) || "";
+  check(clueText.includes("课程失物清单") && clueText.includes("实验 15–16"), "线索本记录课程失物清单");
+  await page.locator(".modal-btn", { hasText: "关闭" }).click();
+  await pick("看看那个 U 盘");
+  check((await title()) === "lab16", "查看课程 U 盘 → lab16");
+  await pick("继续");
+  check((await title()) === "值班台", "看完 U 盘回到值班台");
+  check((await page.locator("button.choice", { hasText: "翻翻抽屉里的课程失物" }).count()) === 0, "课程失物入口读过后隐藏");
+
   console.log("— 6. 无控制台报错 —");
   check(errors.length === 0, errors.length ? errors.join(" | ") : "没有 pageerror / console.error");
 }
