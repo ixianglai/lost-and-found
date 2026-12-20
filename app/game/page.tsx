@@ -17,6 +17,7 @@ import {
   solvePuzzle,
 } from "@/lib/engine";
 import { buildHint, type HintResult } from "@/lib/hint";
+import { RECOVER_NOTE, powerClass, powerLevel, powerNote, powerState, type PowerLevel } from "@/lib/power";
 import { moodForNode, setBgmMood } from "@/lib/bgm";
 import { PROGRESS_SYNCED_EVENT, schedulePush } from "@/lib/cloud";
 import { asset } from "@/lib/asset";
@@ -73,6 +74,7 @@ function GameBody() {
 
   const toastTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const seeded = useRef(false);
+  const prevPowerLevel = useRef<PowerLevel | null>(null);
 
   const showToast = useCallback((msg: string, ms = 2400) => {
     setToast(msg);
@@ -137,6 +139,20 @@ function GameBody() {
     setAlbum(readAlbum());
     setUnlockedNew(isNew);
   }, [state.nodeId]);
+
+  /* 电量跌破档位时提示画面变化；电量回升时也告诉玩家屏幕稳住了 */
+  useEffect(() => {
+    const lvl = powerLevel(state.power);
+    const prev = prevPowerLevel.current;
+    prevPowerLevel.current = lvl;
+    if (prev === null || lvl === prev) return;
+    if (lvl > prev) {
+      const note = powerNote(lvl);
+      if (note) showToast(note, 3000);
+    } else {
+      showToast(RECOVER_NOTE, 2000);
+    }
+  }, [state.power, showToast]);
 
   /* 背景音乐随剧情氛围切换：日常 / 异样 / 紧张 / 结局 */
   useEffect(() => {
@@ -373,16 +389,28 @@ function GameBody() {
   }
 
   const powerPct = Math.max(0, Math.min(100, (state.power / MAX_POWER) * 100));
+  const pState = powerState(state.power);
+  const fxClass = powerClass(state.power);
 
   return (
-    <main className="shell game">
+    <main className={`shell game ${fxClass}`.trim()} data-power-level={pState.level} data-power-stage={pState.stage}>
+      {/* 低电量画面层：暗角 / 扫描线 / 雪花 / 红色警示边 */}
+      <div className="power-fx" aria-hidden="true">
+        <i className="fx-vignette" />
+        <i className="fx-scan" />
+        <i className="fx-grain" />
+        <i className="fx-warn" />
+      </div>
       <header className="game-bar">
         <div className="bar-left">
           <span className="chip">第 {node.chapter} 章</span>
           <span className="place">{node.place}</span>
         </div>
         <div className="bar-right">
-          <span className={`meter ${state.power <= 20 ? "low" : ""}`} title="手机电量：每走一步 -1，做危险的事会掉得更多，归零进入「关机」结局">
+          <span
+            className={`meter ${state.power <= 20 ? "low" : ""} ${state.power <= 20 ? "critical" : ""}`}
+            title="手机电量：每走一步 -1，做危险的事会掉得更多，归零进入「关机」结局"
+          >
             <i className="meter-ico">⚡</i>
             <span className="meter-label">电量</span>
             <span className="meter-bar"><b style={{ width: `${powerPct}%` }} /></span>

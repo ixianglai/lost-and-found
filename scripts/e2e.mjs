@@ -194,6 +194,47 @@ async function run() {
   check(chatText2.includes("只负责"), "越界请求被拒绝并拉回失物招领处");
   await page.locator(".chat-box .modal-actions .modal-btn", { hasText: "关闭" }).click();
 
+  console.log("— 5f. 电量下降的画面变化 —");
+  const powerCases = [
+    [90, 0, "normal"],
+    [55, 1, "dim"],
+    [35, 2, "low"],
+    [15, 3, "critical"],
+    [5, 4, "dying"],
+  ];
+  for (const [p, lv, st] of powerCases) {
+    await page.goto(BASE + "/game?node=start&power=" + p);
+    await page.locator(".scene-head h2").waitFor();
+    const attrs = await page.locator("main.game").evaluate((el) => ({
+      lv: el.dataset.powerLevel,
+      st: el.dataset.powerStage,
+      cls: el.className,
+    }));
+    check(
+      attrs.lv === String(lv) && attrs.st === st && (lv === 0 ? !/power-/.test(attrs.cls) : attrs.cls.includes("power-" + st)),
+      `电量 ${p}% → 画面档位 ${lv}（${st}）`,
+    );
+  }
+  await page.goto(BASE + "/game?node=start&power=15");
+  await page.locator(".scene-head h2").waitFor();
+  await page.waitForTimeout(400);
+  const fx = await page.evaluate(() => ({
+    vig: Number(getComputedStyle(document.querySelector(".fx-vignette")).opacity),
+    scan: Number(getComputedStyle(document.querySelector(".fx-scan")).opacity),
+    grain: Number(getComputedStyle(document.querySelector(".fx-grain")).opacity),
+    filter: getComputedStyle(document.querySelector(".scene-art img")).filter,
+    meterCritical: document.querySelector(".meter")?.classList.contains("critical"),
+  }));
+  check(
+    fx.vig > 0.5 && fx.scan > 0.4 && fx.grain > 0.4 && /brightness/.test(fx.filter) && fx.meterCritical,
+    `低电量叠加暗角 / 扫描线 / 雪花，插画变暗（vignette ${fx.vig.toFixed(2)}，scan ${fx.scan.toFixed(2)}，grain ${fx.grain.toFixed(2)}）`,
+  );
+  await page.goto(BASE + "/game?node=start&power=61");
+  await page.locator(".scene-head h2").waitFor();
+  await pick("先翻《值班手册》");
+  await page.locator(".toast").waitFor({ state: "visible", timeout: 3000 });
+  check(((await page.locator(".toast").innerText()) || "").includes("屏幕暗了一截"), "电量跌破 60% 时弹出画面变暗提示");
+
   console.log("— 6. 无控制台报错 —");
   check(errors.length === 0, errors.length ? errors.join(" | ") : "没有 pageerror / console.error");
 }

@@ -36,6 +36,7 @@
 ## 三、玩法与机制
 
 - **单数值：手机电量**：每走一步 −1；做「看起来就有问题」的事会额外掉一大截电（撕登记表 −10、登记第 13 件 −10、在走廊盯着人影走过去 −10、去门口 −6、拍照发给林晚 −8、给林晚发消息 −5、谜题答错 −6）。电量归零 → END 03 关机，可以用看广告补电。
+- **电量影响画面**：电量越低，画面越暗、越灰、越不稳定（`lib/power.ts` + `app/globals.css`）。60% 以下屏幕暗一截、边缘压暗；40% 以下画面发灰、出现雪花与扫描线；20% 以下边缘泛红脉动、插画和正文闪烁抖动、电量条告急闪烁；10% 以下整屏掉帧、暗角几乎盖住四周。每次跨档都会弹一句提示（如「电量降到 60% 以下，屏幕暗了一截」），看广告补电回升后画面也会跟着恢复。
 - **条件门控**：选项分三种状态——可选、锁定（灰色虚线框 + `🔒 需要：2003 年那把黑伞`）、隐藏（满足条件才出现，例如看过 5 次广告后的隐藏结局）。
 - **线索本**：6 条线索随剧情自动记录，右上角「线索」随时翻。
 - **谜题**：3 号柜四位密码锁（答案由 2003 年登记表、值班表上的日期与你的学号共同指向）；「第四条规矩」判断题。
@@ -85,6 +86,7 @@ lost-and-found/
 │   ├── hint.ts            # 结构化提示：结论 + 依据，只检索已获得线索
 │   ├── bgm.ts             # Web Audio 合成雨夜 BGM：雨声 / 雷声 / 7 种事件氛围
 │   ├── chat.ts            # 离线值班助手「小失」：规则对话 + 已获得线索检索
+│   ├── power.ts           # 电量 → 画面档位（normal / dim / low / critical / dying）与提示文案
 │   ├── cloud.ts           # 账号登录（手机验证码 / 微信 / WorkBuddy）与云同步
 │   ├── asset.ts           # 静态资源路径（拼接 GitHub Pages basePath）
 │   └── save.ts            # 存档槽、图鉴并集、进度码、进度快照与合并
@@ -94,7 +96,8 @@ lost-and-found/
 │   ├── hint.test.ts       # 6 个单元测试（提示检索与不剧透）
 │   ├── chat.test.ts       # 12 个单元测试（对话边界、闲聊、线索检索、追问建议）
 │   ├── bgm.test.ts        # 5 个单元测试（节点 / 结局 → 氛围映射）
-│   └── save.test.ts       # 3 个单元测试（云同步的进度合并：图鉴并集、存档取新）
+│   ├── save.test.ts       # 3 个单元测试（云同步的进度合并：图鉴并集、存档取新）
+│   └── power.test.ts      # 5 个单元测试（电量阈值、档位映射与提示文案）
 ├── serve.mjs              # 生产静态服务（把 out/ 挂在 $PORT，供 WorkBuddy 发布）
 ├── scripts/e2e.mjs        # 端到端测试（需先启动服务）
 └── docs/                  # 预览截图 + 规格 / 测试计划 / 验收报告
@@ -108,7 +111,7 @@ lost-and-found/
 | --- | --- |
 | spec 驱动（Requirements + Scenario） | `docs/spec.md`：把玩法、门控、提示、存档、完整性写成可验证的场景 |
 | 测试计划（需求 → 实现位置 → 测试手段） | `docs/test-plan.md`：每条需求对应实现文件与验证方式 |
-| 验收报告（F/R 用例、PASS/FAIL、证据） | `docs/test-report.md`：17 条用例，16 条 PASS + 1 条待账号实测，附截图与命令输出 |
+| 验收报告（F/R 用例、PASS/FAIL、证据） | `docs/test-report.md`：18 条用例，17 条 PASS + 1 条待账号实测，附截图与命令输出 |
 | 结构化提示词（先结论后依据、禁止编造、检索不到如实说） | `lib/hint.ts`：提示卡输出「结论 / 依据 / 来源」，依据只来自已获得线索 |
 | 分层记忆（会话 / 长期记忆） | 自动存档（当前局）+ 3 个手动槽（长期）+ 图鉴并集（跨周目）+ 进度码（跨设备）+ 账号云同步（跨设备、跨缓存） |
 | 客服 Agent 规则（先查资料、检索不到如实说、越界拒绝） | `lib/chat.ts`：值班助手「小失」的离线对话，只依据已获得线索回答 |
@@ -131,7 +134,7 @@ npm run start        # 跑生产包（serve.mjs 把 out/ 挂在 $PORT，默认 3
 ### 测试
 
 ```bash
-npm run test         # Vitest：64 个单元测试（engine 38 + hint 6 + chat 12 + bgm 5 + save 3）
+npm run test         # Vitest：69 个单元测试（engine 38 + hint 6 + chat 12 + bgm 5 + save 3 + power 5）
 npm run start        # 另开一个终端启动服务
 npm run e2e          # 端到端：走完真结局、图鉴、门控、存档、广告
 ```
@@ -158,7 +161,7 @@ npm run e2e          # 端到端：走完真结局、图鉴、门控、存档、
 | ![整活广告](docs/preview-ad.png) | ![提示卡](docs/preview-hint.png) |
 | ![存档](docs/preview-save.png) | ![结局](docs/preview-ending.png) |
 | ![图鉴](docs/preview-gallery.png) | ![AI 对话](docs/preview-chat.png) |
-| ![移动端](docs/preview-mobile.png) | |
+| ![移动端](docs/preview-mobile.png) | ![低电量画面](docs/preview-lowpower.png) |
 
 ## 七、一些说明
 

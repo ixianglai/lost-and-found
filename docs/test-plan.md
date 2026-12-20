@@ -2,7 +2,7 @@
 
 - 版本：v1.0（2026-12-20）
 - 依据：`docs/spec.md`、`lib/story.ts`、`lib/engine.ts`、`lib/hint.ts`、`lib/save.ts`、`app/**`
-- 范围：开局与电量、选项门控、线索、谜题、提示系统、存档与图鉴、剧情完整性与无循环、演示深链、移动端布局、BGM 雨夜氛围与事件切换、账号与云同步
+- 范围：开局与电量、选项门控、线索、谜题、提示系统、存档与图鉴、剧情完整性与无循环、演示深链、移动端布局、BGM 雨夜氛围与事件切换、低电量画面变化、账号与云同步
 - 约束：只改游戏代码与测试，不改课程原始资料
 
 ---
@@ -13,6 +13,7 @@
 | --- | --- | --- |
 | 开局状态、每步耗电、电量夹在 0–100 | `lib/engine.ts`：`createState`、`enterNode`、`applyEffects`、`clamp` | 单元测试 |
 | 电量归零进入关机结局 | `lib/engine.ts`：`failureOf`；`app/game/page.tsx` 失败判定 | 单元测试 |
+| 电量分档与画面变化 | `lib/power.ts`：`powerState`、`powerLevel`、`powerClass`、`powerNote`；`app/game/page.tsx`、`app/globals.css` 低电量图层 | 单元测试 + 端到端 + 截图 |
 | 选项门控（if / hideIf / onlyIf） | `lib/engine.ts`：`meetsCondition`、`isChoiceAvailable`、`isChoiceVisible`；`lib/story.ts` 各节点 `choices` | 单元测试 + 端到端 |
 | 锁定选项展示原因 | `app/game/page.tsx`：选项渲染 `lockedHint` | 端到端 |
 | 线索去重与 6 条线索可获得 | `lib/engine.ts`：`applyEffects`；`lib/story.ts`：`CLUES` | 单元测试 |
@@ -55,8 +56,8 @@
 | 层级 | 工具 | 覆盖内容 | 通过标准 |
 | --- | --- | --- | --- |
 | 类型检查 | `npx tsc --noEmit` | 全项目 strict 类型 | 0 错误 |
-| 单元测试 | `npm test`（Vitest） | 引擎、提示、对话、BGM、剧情完整性 | 64 个用例全过 |
-| 端到端 | `npm run e2e` | 真结局、图鉴、锁定原因、存档、广告提示、无循环、BGM 开关、插画、AI 对话、无控制台报错 | 全部步骤通过（本地与发布链接） |
+| 单元测试 | `npm test`（Vitest） | 引擎、提示、对话、BGM、电量画面、剧情完整性 | 69 个用例全过 |
+| 端到端 | `npm run e2e` | 真结局、图鉴、锁定原因、存档、广告提示、无循环、BGM 开关、插画、AI 对话、低电量画面、无控制台报错 | 全部步骤通过（本地与发布链接） |
 | 构建 | `npm run build` | 静态导出 4 个路由 | 构建成功 |
 | 人工验收 | 浏览器 / 手机 | 视觉、文案、移动端 | 无溢出、无错位 |
 
@@ -80,6 +81,7 @@
 | F-10 | 问「帮我写一个快速排序」 | 拒绝并引回失物招领处话题 |
 | F-11 | 依次进入日常 / 异样 / 紧张 / 结局节点 | 氛围依次为 calm / unease / tense / ending_warm 等，BGM 不中断地交叉淡化 |
 | F-12 | 登录账号后清空本地存储再打开图鉴 | 云端进度合并回本地，图鉴与存档恢复；退出登录后本地仍保留 |
+| F-13 | 深链打开 `power=90/55/35/15/5`，并让电量从 61 走到 60 | 画面档位依次为 normal / dim / low / critical / dying，暗角与雪花随档位加重；跌破 60% 弹出变暗提示 |
 
 ### 4.2 回归用例（R）
 

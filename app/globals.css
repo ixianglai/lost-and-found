@@ -1718,3 +1718,338 @@ a {
   color: var(--green);
   font-weight: 600;
 }
+
+/* ============ 低电量画面变化 ============ */
+.game {
+  --fx-vignette: 0;
+  --fx-scan: 0;
+  --fx-grain: 0;
+  --fx-warn: 0;
+  --fx-bright: 1;
+  --fx-sat: 1;
+}
+
+.game.power-dim {
+  --fx-vignette: 0.32;
+  --fx-scan: 0.16;
+  --fx-bright: 0.94;
+  --fx-sat: 0.88;
+}
+
+.game.power-low {
+  --fx-vignette: 0.52;
+  --fx-scan: 0.38;
+  --fx-grain: 0.3;
+  --fx-warn: 0.16;
+  --fx-bright: 0.84;
+  --fx-sat: 0.74;
+}
+
+.game.power-critical {
+  --fx-vignette: 0.7;
+  --fx-scan: 0.6;
+  --fx-grain: 0.55;
+  --fx-warn: 0.34;
+  --fx-bright: 0.72;
+  --fx-sat: 0.56;
+}
+
+.game.power-dying {
+  --fx-vignette: 0.84;
+  --fx-scan: 0.82;
+  --fx-grain: 0.75;
+  --fx-warn: 0.52;
+  --fx-bright: 0.6;
+  --fx-sat: 0.4;
+}
+
+.power-fx {
+  position: fixed;
+  inset: 0;
+  z-index: 70;
+  pointer-events: none;
+  overflow: hidden;
+}
+
+.power-fx i {
+  position: absolute;
+  inset: 0;
+  display: block;
+}
+
+.fx-vignette {
+  background: radial-gradient(ellipse at 50% 45%, transparent 26%, rgba(0, 0, 0, 0.85) 100%);
+  opacity: var(--fx-vignette);
+  transition: opacity 0.8s ease;
+}
+
+.fx-scan {
+  background: repeating-linear-gradient(0deg, rgba(0, 0, 0, 0.34) 0 1px, transparent 1px 3px);
+  opacity: var(--fx-scan);
+  animation: powerScan 1.4s steps(4) infinite;
+}
+
+.fx-grain {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.6'/%3E%3C/svg%3E");
+  background-size: 180px 180px;
+  opacity: var(--fx-grain);
+  mix-blend-mode: soft-light;
+  animation: powerGrain 0.45s steps(3) infinite;
+}
+
+.fx-warn {
+  background: radial-gradient(ellipse at center, transparent 40%, rgba(184, 56, 42, 0.8) 100%);
+  opacity: var(--fx-warn);
+  mix-blend-mode: screen;
+}
+
+.game.power-low .fx-warn,
+.game.power-critical .fx-warn,
+.game.power-dying .fx-warn {
+  animation: powerWarn 2.6s ease-in-out infinite;
+}
+
+.game.power-dying .fx-warn {
+  animation-duration: 1.5s;
+}
+
+/* 整体闪烁：低档偶尔暗一下，高档明显掉帧 */
+.game.power-dim .power-fx {
+  animation: powerFlickerSoft 8.3s steps(1, end) infinite;
+}
+
+.game.power-low .power-fx {
+  animation: powerFlickerSoft 5.2s steps(1, end) infinite;
+}
+
+.game.power-critical .power-fx {
+  animation: powerFlickerHard 3.1s steps(1, end) infinite;
+}
+
+.game.power-dying .power-fx {
+  animation: powerFlickerHard 1.9s steps(1, end) infinite;
+}
+
+/* 场景插画随电量变暗、褪色，低电量时闪烁抖动 */
+.game .scene-art img {
+  filter: brightness(var(--fx-bright)) saturate(var(--fx-sat));
+  transition: filter 0.8s ease;
+}
+
+.game.power-low .scene-art img {
+  animation: powerArtFlicker 4.3s steps(1, end) infinite;
+}
+
+.game.power-critical .scene-art img {
+  animation:
+    powerArtFlicker 2.7s steps(1, end) infinite,
+    powerJitter 2.9s steps(1, end) infinite;
+}
+
+.game.power-dying .scene-art img {
+  animation:
+    powerArtFlicker 1.7s steps(1, end) infinite,
+    powerJitter 2.1s steps(1, end) infinite;
+}
+
+/* 正文在告急档位轻微闪动，仍保持可读 */
+.game.power-critical .prose,
+.game.power-dying .prose {
+  animation:
+    fadeUp 0.45s ease both,
+    powerTextFlicker 5.5s steps(1, end) infinite;
+}
+
+.game.power-dying .prose {
+  animation-duration:
+    0.45s,
+    3.1s;
+}
+
+.game.power-critical .scene-head h2,
+.game.power-dying .scene-head h2 {
+  text-shadow: 0 0 18px rgba(184, 56, 42, 0.45);
+}
+
+/* 电量条本身：低电变红，告急时闪烁 */
+.meter.low .meter-bar b {
+  background: linear-gradient(90deg, #a82f22, #e08a76);
+}
+
+.meter.critical {
+  animation: meterBlink 1.15s steps(1, end) infinite;
+}
+
+.meter.critical .meter-ico,
+.meter.critical .meter-num {
+  color: #ff8a72;
+}
+
+@keyframes powerScan {
+  from {
+    transform: translateY(0);
+  }
+  to {
+    transform: translateY(4px);
+  }
+}
+
+@keyframes powerGrain {
+  0% {
+    background-position: 0 0;
+  }
+  33% {
+    background-position: 42px -28px;
+  }
+  66% {
+    background-position: -34px 46px;
+  }
+  100% {
+    background-position: 18px 22px;
+  }
+}
+
+@keyframes powerWarn {
+  0%,
+  100% {
+    opacity: calc(var(--fx-warn) * 0.35);
+  }
+  50% {
+    opacity: var(--fx-warn);
+  }
+}
+
+@keyframes powerFlickerSoft {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  62% {
+    opacity: 1;
+  }
+  63% {
+    opacity: 0.82;
+  }
+  64% {
+    opacity: 1;
+  }
+  88% {
+    opacity: 0.9;
+  }
+  89% {
+    opacity: 1;
+  }
+}
+
+@keyframes powerFlickerHard {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  14% {
+    opacity: 0.55;
+  }
+  15% {
+    opacity: 1;
+  }
+  16% {
+    opacity: 0.78;
+  }
+  17% {
+    opacity: 1;
+  }
+  48% {
+    opacity: 0.72;
+  }
+  50% {
+    opacity: 1;
+  }
+  51% {
+    opacity: 0.42;
+  }
+  53% {
+    opacity: 1;
+  }
+  78% {
+    opacity: 0.86;
+  }
+  79% {
+    opacity: 0.6;
+  }
+  81% {
+    opacity: 1;
+  }
+}
+
+@keyframes powerArtFlicker {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  40% {
+    opacity: 0.92;
+  }
+  41% {
+    opacity: 1;
+  }
+  73% {
+    opacity: 0.84;
+  }
+  74% {
+    opacity: 1;
+  }
+}
+
+@keyframes powerJitter {
+  0%,
+  100% {
+    transform: translate(0, 0);
+  }
+  11% {
+    transform: translate(-2px, 1px);
+  }
+  12% {
+    transform: translate(2px, -1px);
+  }
+  13% {
+    transform: translate(0, 0);
+  }
+  57% {
+    transform: translate(1px, 1px);
+  }
+  58% {
+    transform: translate(-1px, -1px);
+  }
+  59% {
+    transform: translate(0, 0);
+  }
+}
+
+@keyframes powerTextFlicker {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  34% {
+    opacity: 0.92;
+  }
+  35% {
+    opacity: 1;
+  }
+  71% {
+    opacity: 0.86;
+  }
+  72% {
+    opacity: 1;
+  }
+}
+
+@keyframes meterBlink {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.55;
+  }
+}
