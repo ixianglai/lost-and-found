@@ -178,6 +178,8 @@ npm run e2e          # 端到端：走完真结局、图鉴、门控、存档、
 | ![存档](docs/preview-save.png) | ![结局](docs/preview-ending.png) |
 | ![图鉴](docs/preview-gallery.png) | ![AI 对话](docs/preview-chat.png) |
 | ![移动端](docs/preview-mobile.png) | ![低电量画面](docs/preview-lowpower.png) |
+| ![拼合残页](docs/preview-assemble.png) | ![特殊分支未解锁](docs/preview-special-locked.png) |
+| ![已解锁分支](docs/preview-branch.png) |  |
 
 ## 七、一些说明
 
