@@ -144,6 +144,15 @@ async function run() {
   await pick("拿着稿子去等林晚");
   check((await title()) === "00:00", "可以从柜子继续推进到 00:00");
 
+  console.log("— 5c. 背景音乐开关 —");
+  const bgmBtn = page.locator(".bgm-toggle");
+  await bgmBtn.waitFor();
+  check((await bgmBtn.getAttribute("aria-pressed")) === "true", "BGM 默认开启");
+  await bgmBtn.click();
+  check((await bgmBtn.getAttribute("aria-pressed")) === "false", "点击后静音");
+  await bgmBtn.click();
+  check((await bgmBtn.getAttribute("aria-pressed")) === "true", "再次点击恢复播放");
+
   console.log("— 6. 无控制台报错 —");
   check(errors.length === 0, errors.length ? errors.join(" | ") : "没有 pageerror / console.error");
 }

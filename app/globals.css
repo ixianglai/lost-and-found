@@ -1307,3 +1307,43 @@ a {
     transition-duration: 0.01ms !important;
   }
 }
+
+/* BGM 开关 */
+.bgm-toggle {
+  position: fixed;
+  right: 14px;
+  bottom: calc(74px + env(safe-area-inset-bottom));
+  z-index: 45;
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  border: 1px solid var(--line-2);
+  background: rgba(10, 12, 16, 0.82);
+  color: var(--ink-faint);
+  font-size: 16px;
+  line-height: 1;
+  display: grid;
+  place-items: center;
+  backdrop-filter: blur(8px);
+  transition: color 0.2s, border-color 0.2s, background 0.2s, transform 0.15s;
+}
+
+.bgm-toggle:hover {
+  background: rgba(18, 22, 28, 0.95);
+  transform: translateY(-1px);
+}
+
+.bgm-toggle.on {
+  color: var(--green);
+  border-color: rgba(110, 231, 168, 0.35);
+}
+
+@media (max-width: 480px) {
+  .bgm-toggle {
+    right: 10px;
+    bottom: calc(70px + env(safe-area-inset-bottom));
+    width: 34px;
+    height: 34px;
+    font-size: 14px;
+  }
+}
