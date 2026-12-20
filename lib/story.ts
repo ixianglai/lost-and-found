@@ -315,10 +315,10 @@ export const STORY: Record<string, StoryNode> = {
       { label: "清点今天的失物", to: "inventory", hideIf: { flags: ["stocked"] } },
       { label: "翻翻以前的登记表", to: "oldlog", hideIf: { flags: ["read_oldlog"] } },
       { label: "上二楼，去戏剧社活动室看看", to: "club", hideIf: { flags: ["visited_club"] } },
-      { label: "上三楼，去找林晚问清楚", to: "lin_room", hideIf: { flags: ["lin_ally"] }, branch: "林晚线" },
+      { label: "上三楼，去找林晚问清楚", to: "lin_room", hideIf: { flags: ["lin_ally"] }, if: { anyEnding: true }, lockedHint: "特殊分支：先完成任意一个结局后解锁", branch: "林晚线", special: true, hint: "解锁后可查林晚三年的调查，走向专属结局「并肩」" },
       { label: "等 23:10", to: "knock", if: { flags: ["stocked"] }, lockedHint: "先把今天的失物清点完" },
     ],
-    hint: "先把失物清点完，才能名正言顺地等到 23:10。抽屉里的旧登记表也值得翻一翻；带「分支」标记的选项会走进另一条路线。",
+    hint: "先把失物清点完，才能名正言顺地等到 23:10。抽屉里的旧登记表也值得翻一翻；带「特殊分支」标记的选项要先完成任意一个结局才会解锁。",
   },
 
   inventory: {
@@ -414,7 +414,7 @@ export const STORY: Record<string, StoryNode> = {
     choices: [
       { label: "翻翻以前的登记表", to: "oldlog" },
       { label: "上二楼，去戏剧社活动室看看", to: "club", hideIf: { flags: ["visited_club"] } },
-      { label: "上三楼，去找林晚问清楚", to: "lin_room", hideIf: { flags: ["lin_ally"] }, branch: "林晚线" },
+      { label: "上三楼，去找林晚问清楚", to: "lin_room", hideIf: { flags: ["lin_ally"] }, if: { anyEnding: true }, lockedHint: "特殊分支：先完成任意一个结局后解锁", branch: "林晚线", special: true, hint: "解锁后可查林晚三年的调查，走向专属结局「并肩」" },
       { label: "去门口透口气", to: "door" },
       { label: "回值班台", to: "desk" },
     ],
@@ -531,10 +531,10 @@ export const STORY: Record<string, StoryNode> = {
     enter: { power: -10, flags: ["saw_figure"] },
     choices: [
       { label: "蹲下去碰那滩水", to: "ending_mad" },
-      { label: "追着水迹走出大门", to: "rain_trail", branch: "雨夜线" },
+      { label: "追着水迹走出大门", to: "rain_trail", if: { anyEnding: true }, lockedHint: "特殊分支：先完成任意一个结局后解锁", branch: "雨夜线", special: true, hint: "解锁后可跟陈默走进雨里，走向专属结局「同淋」" },
       { label: "退回值班室", to: "desk" },
     ],
-    hint: "他说还没到时间。别碰那滩水，23:10 再回值班台等一等；也可以追着水迹走进雨夜线。",
+    hint: "他说还没到时间。别碰那滩水，23:10 再回值班台等一等；完成任意一个结局后，可追着水迹走进特殊分支「雨夜线」。",
   },
 
   knock: {
@@ -556,10 +556,10 @@ export const STORY: Record<string, StoryNode> = {
       { label: "把伞给他", to: "give", if: { clues: ["umbrella"] }, lockedHint: "需要：2003 年那把黑伞" },
       { label: "问他是哪一级的", to: "ask" },
       { label: "问他为什么每年都来", to: "ask2" },
-      { label: "跟他说「我陪你等」，跟他走进雨里", to: "rain_trail", branch: "雨夜线" },
+      { label: "跟他说「我陪你等」，跟他走进雨里", to: "rain_trail", if: { anyEnding: true }, lockedHint: "特殊分支：先完成任意一个结局后解锁", branch: "雨夜线", special: true, hint: "解锁后可跟陈默走进雨里，走向专属结局「同淋」" },
       { label: "不开门", to: "refuse" },
     ],
-    hint: "你要先把那把黑伞拿到手，才谈得上还给他。带「分支」标记的选项会走进雨夜线。",
+    hint: "你要先把那把黑伞拿到手，才谈得上还给他。完成任意一个结局后，带「特殊分支」标记的选项可走进雨夜线。",
   },
 
   ask: {
@@ -1016,10 +1016,11 @@ export const STORY: Record<string, StoryNode> = {
         onlyIf: { flags: ["lin_ally"] },
         if: { clues: ["umbrella"] },
         lockedHint: "需要：2003 年那把黑伞",
+        hint: "林晚线专属结局「并肩」 · 特殊分支",
       },
       { label: "接过值班章", to: "ending_sub", onlyIf: { flags: ["hintMaster"] } },
     ],
-    hint: "真结局需要先拿到那把黑伞。如果拼出了残页，会多一种更完整的结束方式。把林晚叫回来（林晚线），00:00 会多出「并肩」的选择。看过 5 次广告，还会有别的选择。",
+    hint: "真结局需要先拿到那把黑伞。如果拼出了残页，会多一种更完整的结束方式。完成任意一个结局后，可走特殊分支林晚线把林晚叫回来，00:00 会多出「并肩」的选择。看过 5 次广告，还会有别的选择。",
   },
 
   /* ---------------- 分支一：林晚线（上三楼，查她三年的调查） ---------------- */
@@ -1039,9 +1040,9 @@ export const STORY: Record<string, StoryNode> = {
     ],
     enter: { clues: ["casefile"], flags: ["visited_lin", "lin_route"] },
     choices: [
-      { label: "把散落的调查卡片按年份排好", to: "lin_sort", hideIf: { clues: ["truth"] } },
-      { label: "给她打电话，让她回来", to: "lin_call", onlyIf: { clues: ["truth"] } },
-      { label: "先回值班室", to: "desk" },
+      { label: "把散落的调查卡片按年份排好", to: "lin_sort", hideIf: { clues: ["truth"] }, hint: "林晚线 · 把五张卡片按 2003→2024 排好" },
+      { label: "给她打电话，让她回来", to: "lin_call", onlyIf: { clues: ["truth"] }, hint: "林晚线 · 叫回林晚，00:00 解锁「并肩」结局选项" },
+      { label: "先回值班室", to: "desk", hint: "林晚线 · 回值班台继续主线（路线保留）" },
     ],
     hint: "桌上的卡片是乱的。按 2003 到 2024 的年份排好，林晚这三年的调查就清楚了。",
   },
@@ -1092,8 +1093,8 @@ export const STORY: Record<string, StoryNode> = {
     ],
     enter: { clues: ["truth"], flags: ["lin_done"] },
     choices: [
-      { label: "给她打电话，让她回来", to: "lin_call" },
-      { label: "先回值班室，照她查到的做", to: "desk" },
+      { label: "给她打电话，让她回来", to: "lin_call", hint: "林晚线 · 叫回林晚，00:00 解锁「并肩」结局选项" },
+      { label: "先回值班室，照她查到的做", to: "desk", hint: "林晚线 · 回值班台继续主线（路线保留）" },
     ],
     hint: "把林晚叫回来，她会把 3 号柜的密码告诉你，00:00 也会多一条只属于这条线的路。",
   },
@@ -1135,8 +1136,8 @@ export const STORY: Record<string, StoryNode> = {
     ],
     enter: { clues: ["promise"], flags: ["rain_route"], power: -5 },
     choices: [
-      { label: "问他那把伞为什么在 3 号柜", to: "rain_talk" },
-      { label: "回值班室，把伞拿出来", to: "back_rain" },
+      { label: "问他那把伞为什么在 3 号柜", to: "rain_talk", hint: "雨夜线 · 听他讲「她怕打雷」的约定" },
+      { label: "回值班室，把伞拿出来", to: "back_rain", hint: "雨夜线 · 回去开 3 号柜拿伞，可汇入主线" },
     ],
     hint: "伞在 3 号柜暗格里，密码 0427。回值班室开柜拿伞，再回来。",
   },
@@ -1158,8 +1159,8 @@ export const STORY: Record<string, StoryNode> = {
     ],
     enter: { flags: ["rain_talked"] },
     choices: [
-      { label: "回值班室，把伞拿出来", to: "back_rain" },
-      { label: "留在雨里陪他等", to: "rain_stay" },
+      { label: "回值班室，把伞拿出来", to: "back_rain", hint: "雨夜线 · 回去开 3 号柜拿伞，可汇入主线" },
+      { label: "留在雨里陪他等", to: "rain_stay", hint: "雨夜线 · 陪陈默等到天亮，通往「同淋」结局" },
     ],
     hint: "回值班室开 3 号柜拿伞。要是想陪他等下去，也有另一种结局。",
   },
@@ -1179,8 +1180,8 @@ export const STORY: Record<string, StoryNode> = {
       "他笑了一下。那是你今晚第一次看见他笑。",
     ],
     choices: [
-      { label: "继续陪他等下去", to: "ending_rain" },
-      { label: "回值班室，把伞拿出来", to: "back_rain" },
+      { label: "继续陪他等下去", to: "ending_rain", hint: "雨夜线 · 特殊结局「同淋」" },
+      { label: "回值班室，把伞拿出来", to: "back_rain", hint: "雨夜线 · 回去开 3 号柜拿伞，可汇入主线" },
     ],
     hint: "继续等下去会走进「同淋」结局；想还伞就回值班室。",
   },
@@ -1198,8 +1199,8 @@ export const STORY: Record<string, StoryNode> = {
       "墙上那面钟指着 23:30。雨声里，走廊尽头传来很轻的滴水声。",
     ],
     choices: [
-      { label: "去开 3 号柜", to: "locker3" },
-      { label: "回校门口找他", to: "rain_trail" },
+      { label: "去开 3 号柜", to: "locker3", hint: "雨夜线 · 拿到黑伞后可汇入主线结局" },
+      { label: "回校门口找他", to: "rain_trail", hint: "雨夜线 · 回到公交站继续陪他" },
     ],
     hint: "3 号柜的密码是 0427。打开柜子，把伞拿出来。",
   },

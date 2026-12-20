@@ -86,6 +86,10 @@ async function run() {
   const code = (await page.locator(".ending-code-big").textContent())?.trim();
   const name = (await page.locator(".ending-title").textContent())?.trim();
   check(code === "END 07" && name === "物归原主", `真结局 = ${code} / ${name}`);
+  check(
+    ((await page.locator(".ending-album").innerText().catch(() => "")) || "").includes("特殊分支已解锁"),
+    "首次完成任意结局后提示：特殊分支已解锁（林晚线 / 雨夜线）",
+  );
 
   console.log("— 2. 图鉴记录 —");
   await page.getByRole("link", { name: /查看图鉴/ }).click();
@@ -324,7 +328,55 @@ async function run() {
     "拼出残页后 00:00 多出「按残页上写的做」选项",
   );
 
-  console.log("— 5h. 明显分支路线 —");
+  console.log("— 5h. 特殊分支解锁条件 —");
+  {
+    // 全新浏览器上下文（图鉴为空）：两个特殊分支应锁定并给出提示
+    const freshCtx = await browser.newContext({ viewport: { width: 1280, height: 900 } });
+    const fp = await freshCtx.newPage();
+    const freshErrors = [];
+    fp.on("pageerror", (e) => freshErrors.push(e.message));
+    await fp.goto(BASE + "/game?node=desk&power=90");
+    await fp.locator(".choices").waitFor();
+    await fp.waitForTimeout(250);
+    const linLocked = fp.locator("button.choice.locked", { hasText: "上三楼，去找林晚问清楚" });
+    check((await linLocked.count()) === 1, "未完成结局时：林晚线入口锁定");
+    const linText = (await linLocked.innerText().catch(() => "")) || "";
+    check(linText.includes("特殊分支 · 林晚线") && linText.includes("未解锁"), "林晚线入口标注「特殊分支 · 未解锁」");
+    check(linText.includes("提示 · 解锁后可查林晚三年的调查，走向专属结局「并肩」"), "林晚线入口带专属提示");
+    check(linText.includes("先完成任意一个结局后解锁"), "林晚线入口写明解锁条件");
+    await linLocked.click();
+    await fp.waitForTimeout(200);
+    check(((await fp.locator(".toast").innerText().catch(() => "")) || "").includes("先完成任意一个结局后解锁"), "点击锁定的特殊分支会提示解锁条件");
+
+    await fp.goto(BASE + "/game?node=knock&power=90");
+    await fp.locator(".choices").waitFor();
+    await fp.waitForTimeout(250);
+    const rainLocked = fp.locator("button.choice.locked", { hasText: "走进雨里" });
+    check((await rainLocked.count()) === 1, "未完成结局时：雨夜线入口锁定");
+    const rainText = (await rainLocked.innerText().catch(() => "")) || "";
+    check(rainText.includes("特殊分支 · 雨夜线") && rainText.includes("未解锁"), "雨夜线入口标注「特殊分支 · 未解锁」");
+    check(rainText.includes("提示 · 解锁后可跟陈默走进雨里，走向专属结局「同淋」"), "雨夜线入口带专属提示");
+    check(rainText.includes("先完成任意一个结局后解锁"), "雨夜线入口写明解锁条件");
+
+    // 完成任意一个结局（图鉴里有任意一条记录）后，两个特殊分支解锁
+    await fp.evaluate(() => localStorage.setItem("lost-found.album.v1", JSON.stringify(["off"])));
+    await fp.goto(BASE + "/game?node=desk&power=90");
+    await fp.locator(".choices").waitFor();
+    await fp.waitForTimeout(300);
+    const linOpen = fp.locator("button.choice", { hasText: "上三楼，去找林晚问清楚" });
+    check((await linOpen.count()) === 1 && !(await linOpen.first().evaluate((el) => el.classList.contains("locked"))), "完成任意结局后：林晚线入口解锁");
+    const linOpenText = (await linOpen.first().innerText().catch(() => "")) || "";
+    check(linOpenText.includes("已解锁"), "林晚线入口标注「已解锁」");
+    await fp.goto(BASE + "/game?node=knock&power=90");
+    await fp.locator(".choices").waitFor();
+    await fp.waitForTimeout(250);
+    const rainOpen = fp.locator("button.choice", { hasText: "走进雨里" });
+    check((await rainOpen.count()) === 1 && !(await rainOpen.first().evaluate((el) => el.classList.contains("locked"))), "完成任意结局后：雨夜线入口解锁");
+    check(freshErrors.length === 0, `全新上下文无 pageerror${freshErrors.length ? "：" + freshErrors.join("|") : ""}`);
+    await freshCtx.close();
+  }
+
+  console.log("— 5i. 明显分支路线 —");
   // 林晚线：从值班台走「分支 · 林晚线」→ 排卡片 → 叫回林晚 → 拿伞 → 00:00「并肩」
   await page.goto(BASE + "/game?node=desk&power=90");
   await page.locator(".choices").waitFor();
@@ -333,7 +385,11 @@ async function run() {
   await pick("上三楼，去找林晚问清楚");
   check((await title()) === "三年", "林晚线：进入三楼学生会办公室");
   check(((await page.locator(".route-chip").innerText().catch(() => "")) || "").includes("林晚线"), "顶栏显示当前路线「林晚线」");
-  check(((await page.locator(".toast").innerText().catch(() => "")) || "").includes("进入分支 · 林晚线"), "进入分支时弹出路线提示");
+  check(((await page.locator(".toast").innerText().catch(() => "")) || "").includes("进入特殊分支 · 林晚线"), "进入特殊分支时弹出路线提示");
+  check(
+    ((await page.locator("button.choice", { hasText: "把散落的调查卡片按年份排好" }).locator(".c-hint").innerText().catch(() => "")) || "").includes("提示"),
+    "林晚线路线选项带提示",
+  );
   await pick("把散落的调查卡片按年份排好");
   check((await title()) === "按年份排好", "林晚线：进入按年份排卡片谜题");
   for (const t of [
@@ -377,6 +433,10 @@ async function run() {
   check(
     (await page.locator("button.choice", { hasText: "把伞交给林晚" }).count()) === 1,
     "林晚线专属：00:00 出现「把伞交给林晚，让她亲手还给他」",
+  );
+  check(
+    ((await page.locator("button.choice", { hasText: "把伞交给林晚" }).locator(".c-hint").innerText().catch(() => "")) || "").includes("并肩"),
+    "00:00「并肩」选项带提示",
   );
   await pick("把伞交给林晚");
   await page.locator(".ending-screen").waitFor();

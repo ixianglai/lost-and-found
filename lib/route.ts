@@ -12,6 +12,8 @@ export interface RouteInfo {
   key: RouteKey;
   label: string;
   desc: string;
+  /** 特殊分支：需要先完成任意一个结局才解锁 */
+  special?: boolean;
 }
 
 const ROUTES: Record<RouteKey, RouteInfo> = {
@@ -23,12 +25,14 @@ const ROUTES: Record<RouteKey, RouteInfo> = {
   lin: {
     key: "lin",
     label: "林晚线",
-    desc: "上三楼查清林晚三年的调查。把她叫回来，00:00 会多出「并肩」的选择。",
+    desc: "特殊分支（完成任意一个结局后解锁）：上三楼查清林晚三年的调查，把她叫回来，00:00 会多出「并肩」的选择。",
+    special: true,
   },
   rain: {
     key: "rain",
     label: "雨夜线",
-    desc: "跟着陈默走进雨里，弄清他到底在等谁。可以陪他等到天亮，也可以回去拿伞。",
+    desc: "特殊分支（完成任意一个结局后解锁）：跟着陈默走进雨里，可以陪他等到天亮，也可以回去拿伞。",
+    special: true,
   },
 };
 

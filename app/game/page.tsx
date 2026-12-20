@@ -15,6 +15,7 @@ import {
   isChoiceVisible,
   moveTo,
   solvePuzzle,
+  type ProgressContext,
 } from "@/lib/engine";
 import { buildHint, type HintResult } from "@/lib/hint";
 import { RECOVER_NOTE, powerClass, powerLevel, powerNote, powerState, type PowerLevel } from "@/lib/power";
@@ -72,6 +73,7 @@ function GameBody() {
   const [album, setAlbum] = useState<string[]>([]);
   const [saves, setSaves] = useState<SaveSlots>({});
   const [unlockedNew, setUnlockedNew] = useState(false);
+  const [specialJustUnlocked, setSpecialJustUnlocked] = useState(false);
   const [placed, setPlaced] = useState<string[]>([]);
 
   const toastTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -155,14 +157,17 @@ function GameBody() {
     else writeSlot("auto", state);
   }, [state]);
 
-  /* 解锁结局（演示深链不解锁） */
+  /* 解锁结局（演示深链不解锁）；首次完成任意结局时开放特殊分支 */
   useEffect(() => {
     if (demoSeed.current) return;
     const n = STORY[state.nodeId];
     if (!n?.ending) return;
+    const before = readAlbum().length;
     const isNew = unlockEnding(n.ending);
-    setAlbum(readAlbum());
+    const after = readAlbum();
+    setAlbum(after);
     setUnlockedNew(isNew);
+    setSpecialJustUnlocked(before === 0 && after.length > 0);
   }, [state.nodeId]);
 
   /* 电量跌破档位时提示画面变化；电量回升时也告诉玩家屏幕稳住了。
@@ -188,7 +193,7 @@ function GameBody() {
     setPlaced([]);
   }, [state.nodeId]);
 
-  /* 走进分支路线时提示一次，让玩家明确知道已经换了路线 */
+  /* 走进特殊分支时提示一次，让玩家明确知道已经换了路线 */
   const route = routeOf(state);
   const routeKey = route?.key ?? null;
   const prevRoute = useRef<string | null>(null);
@@ -196,13 +201,18 @@ function GameBody() {
     const prev = prevRoute.current;
     prevRoute.current = routeKey;
     if (prev === null && (routeKey === "lin" || routeKey === "rain")) {
-      showToast(`进入分支 · ${routeKey === "lin" ? "林晚线" : "雨夜线"}`, 2600);
+      showToast(`进入特殊分支 · ${routeKey === "lin" ? "林晚线" : "雨夜线"}`, 2600);
     }
   }, [routeKey, showToast]);
 
-  /* 账号同步：云端进度合并回来后刷新图鉴；本地每走一步延迟推送到账号 */
+  /* 局外进度：图鉴里已有任意一个结局，就解锁林晚线 / 雨夜线两个特殊分支 */
+  const specialUnlocked = album.length > 0;
+  const progressCtx = useMemo<ProgressContext>(() => ({ anyEnding: specialUnlocked }), [specialUnlocked]);
+
+  /* 挂载时读取图鉴（刷新后特殊分支解锁状态不丢）；账号同步合并后也刷新 */
   useEffect(() => {
     const refresh = () => setAlbum(readAlbum());
+    refresh();
     window.addEventListener(PROGRESS_SYNCED_EVENT, refresh);
     return () => window.removeEventListener(PROGRESS_SYNCED_EVENT, refresh);
   }, []);
@@ -248,11 +258,11 @@ function GameBody() {
   }
 
   function pick(choice: Choice) {
-    if (!isChoiceAvailable(state, choice)) {
+    if (!isChoiceAvailable(state, choice, progressCtx)) {
       showToast(choice.lockedHint ?? "这个选项还不满足条件。");
       return;
     }
-    advance(settle(choose(state, STORY, choice)));
+    advance(settle(choose(state, STORY, choice, progressCtx)));
   }
 
   function submitPuzzle(value: string) {
@@ -434,6 +444,7 @@ function GameBody() {
           <p className="ending-album">
             图鉴 {album.length} / {ENDING_TOTAL}
             {unlockedNew ? "　·　新结局已收录" : ""}
+            {specialJustUnlocked ? "　·　特殊分支已解锁：林晚线 / 雨夜线" : ""}
           </p>
           <div className="ending-actions">
             <button className="btn primary" onClick={restart}>
@@ -472,7 +483,7 @@ function GameBody() {
           <span className="chip">第 {node.chapter} 章</span>
           {route ? (
             <span className={`route-chip route-${route.key}`} title={route.desc}>
-              {route.key === "watch" ? "主线" : "分支"} · {route.label}
+              {route.key === "watch" ? "主线" : route.special ? "特殊分支" : "分支"} · {route.label}
             </span>
           ) : null}
           <span className="place">{node.place}</span>
@@ -609,20 +620,30 @@ function GameBody() {
       {visibleChoices.length > 0 ? (
         <section className="choices">
           {visibleChoices.map((choice, i) => {
-            const ok = isChoiceAvailable(state, choice);
+            const ok = isChoiceAvailable(state, choice, progressCtx);
             return (
               <button
                 key={choice.label}
-                className={`choice ${ok ? "" : "locked"} ${choice.branch ? "is-branch" : ""}`}
+                className={`choice ${ok ? "" : "locked"} ${choice.branch ? "is-branch" : ""} ${choice.special ? "is-special" : ""}`}
                 onClick={() => pick(choice)}
               >
                 <span className="c-idx">{String(i + 1).padStart(2, "0")}</span>
                 <span className="c-main">
-                  {choice.branch ? <span className="c-branch">分支 · {choice.branch}</span> : null}
+                  {choice.branch ? (
+                    <span className="c-branch">
+                      {choice.special ? "特殊分支" : "分支"} · {choice.branch}
+                      {choice.special ? (ok ? " · 已解锁" : " · 未解锁") : ""}
+                    </span>
+                  ) : null}
                   <span className="c-label">
                     {choice.label}
                     {choice.tag ? <span className="c-tag">{choice.tag}</span> : null}
                   </span>
+                  {choice.hint ? (
+                    <span className="c-hint">
+                      <em>提示</em> · {choice.hint}
+                    </span>
+                  ) : null}
                   {!ok ? <span className="c-lock">🔒 {choice.lockedHint ?? "还不满足条件"}</span> : null}
                 </span>
               </button>
@@ -662,16 +683,26 @@ function GameBody() {
           <div className="modal-box">
             <h3 className="modal-title">线 索 本</h3>
             <div className="route-strip" aria-label="剧情路线">
-              {ROUTE_LIST.map((r) => (
-                <span key={r.key} className={`route-pill route-${r.key} ${route?.key === r.key ? "on" : ""}`}>
-                  {r.label}
-                </span>
-              ))}
+              {ROUTE_LIST.map((r) => {
+                const locked = !!r.special && !specialUnlocked;
+                return (
+                  <span
+                    key={r.key}
+                    className={`route-pill route-${r.key} ${route?.key === r.key ? "on" : ""} ${locked ? "locked" : ""}`}
+                    title={locked ? "特殊分支：完成任意一个结局后解锁" : r.desc}
+                  >
+                    {locked ? "🔒 " : ""}
+                    {r.label}
+                  </span>
+                );
+              })}
             </div>
             <p className="route-desc">
               {route
                 ? `当前：${route.label}。${route.desc}`
-                : "还没选分支：带「分支」标记的选项会走进完全不同的路线与结局。"}
+                : specialUnlocked
+                  ? "还没选分支：带「特殊分支」标记的选项会走进完全不同的路线与结局。"
+                  : "还没选分支：带「特殊分支」标记的选项需先完成任意一个结局后解锁。"}
             </p>
             {state.clues.length === 0 ? (
               <p className="modal-sub">还没有任何线索。多看看，多问问。</p>

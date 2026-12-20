@@ -868,6 +868,27 @@ a {
   background: rgba(255, 255, 255, 0.015);
 }
 
+/* 特殊分支入口：未解锁时保留金色边条但整体压暗，并显示提示 */
+.choice.is-special.locked {
+  border-left-color: rgba(201, 162, 39, 0.45);
+  opacity: 0.78;
+}
+
+.c-hint {
+  display: block;
+  margin-top: 4px;
+  font-size: 11px;
+  line-height: 1.6;
+  letter-spacing: 0.02em;
+  color: #8a8275;
+}
+
+.c-hint em {
+  font-style: normal;
+  color: var(--accent-2);
+  opacity: 0.85;
+}
+
 .c-lock {
   font-size: 11px;
   line-height: 1.6;
@@ -1038,6 +1059,10 @@ a {
   padding: 3px 9px;
   border: 1px dashed var(--line-2);
   color: var(--ink-faint);
+}
+
+.route-pill.locked {
+  opacity: 0.55;
 }
 
 .route-pill.route-watch.on {

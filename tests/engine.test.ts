@@ -13,15 +13,18 @@ import {
   moveTo,
   progressOf,
   solvePuzzle,
+  type ProgressContext,
 } from "@/lib/engine";
 import type { GameState, StoryNode } from "@/lib/types";
 import { routeOf } from "@/lib/route";
 
-function step(s: GameState, to: string): GameState {
+const UNLOCKED: ProgressContext = { anyEnding: true };
+
+function step(s: GameState, to: string, ctx?: ProgressContext): GameState {
   const node = STORY[s.nodeId];
   const choice = (node.choices ?? []).find((c) => c.to === to);
   if (!choice) throw new Error(`节点 ${s.nodeId} 没有通向 ${to} 的选项`);
-  return choose(s, STORY, choice);
+  return choose(s, STORY, choice, ctx);
 }
 
 function next(s: GameState): GameState {
@@ -459,7 +462,7 @@ describe("明显分支路线", () => {
     let s = createState();
     s = step(s, "manual");
     s = next(s);
-    s = step(s, "lin_room");
+    s = step(s, "lin_room", UNLOCKED);
     expect(routeOf(s)?.key).toBe("lin");
     expect(s.clues).toContain("casefile");
     expect(s.clues).not.toContain("truth");
@@ -511,7 +514,7 @@ describe("明显分支路线", () => {
     s = step(s, "holdback");
     s = step(s, "desk");
     s = step(s, "knock");
-    s = step(s, "rain_trail");
+    s = step(s, "rain_trail", UNLOCKED);
     expect(routeOf(s)?.key).toBe("rain");
     expect(s.clues).toContain("promise");
     expect(s.flags.rain_route).toBe(true);
@@ -530,7 +533,7 @@ describe("明显分支路线", () => {
     s = step(s, "holdback");
     s = step(s, "desk");
     s = step(s, "knock");
-    s = step(s, "rain_trail");
+    s = step(s, "rain_trail", UNLOCKED);
     s = step(s, "back_rain");
     s = step(s, "locker3");
     s = solvePuzzle(s, STORY, STORY.locker3, "0427").state;
@@ -562,6 +565,46 @@ describe("明显分支路线", () => {
         "figure->rain_trail:雨夜线",
       ]),
     );
+  });
+
+  it("两个新分支是特殊分支：未完成任意结局时锁定，完成后解锁", () => {
+    const entries = [
+      ["desk", "lin_room"],
+      ["holdback", "lin_room"],
+      ["knock", "rain_trail"],
+      ["figure", "rain_trail"],
+    ] as const;
+    for (const [from, to] of entries) {
+      const choice = (STORY[from].choices ?? []).find((c) => c.to === to)!;
+      expect(choice.special).toBe(true);
+      expect(choice.branch).toBeTruthy();
+      expect(choice.if?.anyEnding).toBe(true);
+      expect(choice.lockedHint).toContain("完成任意一个结局");
+      expect(choice.hint).toBeTruthy();
+      // 未解锁时仍可见（能看到锁定原因），但不可选
+      expect(isChoiceVisible(createState(), choice)).toBe(true);
+      expect(isChoiceAvailable(createState(), choice)).toBe(false);
+      expect(isChoiceAvailable(createState(), choice, { anyEnding: false })).toBe(false);
+      expect(() => choose(createState(), STORY, choice)).toThrow(/选项不可用/);
+      // 完成过任意结局后可选
+      expect(isChoiceAvailable(createState(), choice, UNLOCKED)).toBe(true);
+      expect(choose(createState(), STORY, choice, UNLOCKED).nodeId).toBe(to);
+    }
+  });
+
+  it("两个新结局路线上的所有选项都带提示", () => {
+    const routeNodes = ["lin_room", "lin_truth", "rain_trail", "rain_talk", "rain_stay", "back_rain"];
+    for (const id of routeNodes) {
+      const choices = STORY[id].choices ?? [];
+      expect(choices.length).toBeGreaterThan(0);
+      for (const c of choices) {
+        expect(c.hint, `${id} -> ${c.to} 缺少提示`).toBeTruthy();
+      }
+    }
+    const together = (STORY.final.choices ?? []).find((c) => c.to === "ending_together")!;
+    expect(together.hint).toContain("并肩");
+    const rainEnd = (STORY.rain_stay.choices ?? []).find((c) => c.to === "ending_rain")!;
+    expect(rainEnd.hint).toContain("同淋");
   });
 
   it("routeOf：未分支返回 null，进入主线/林晚线/雨夜线后返回对应路线", () => {

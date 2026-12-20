@@ -36,6 +36,8 @@ export interface Effects {
 export interface Condition {
   clues?: ClueId[];
   flags?: string[];
+  /** 特殊分支解锁条件：需要先完成过任意一个结局 */
+  anyEnding?: boolean;
 }
 
 export interface Choice {
@@ -47,8 +49,12 @@ export interface Choice {
   onlyIf?: Condition;
   effects?: Effects;
   tag?: string;
+  /** 选项下方常驻的说明提示（特殊分支 / 专属结局路线） */
+  hint?: string;
   /** 明确标出的分支入口：如「林晚线」「雨夜线」 */
   branch?: string;
+  /** 特殊分支：需先完成任意一个结局才解锁 */
+  special?: boolean;
 }
 
 export interface PuzzleOption {

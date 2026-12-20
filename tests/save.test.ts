@@ -53,4 +53,11 @@ describe("进度快照与合并（账号云同步）", () => {
     expect(importCode(btoa(JSON.stringify({ hello: 1 })))).toBe(false);
     expect(importCode(exportCode())).toBe(0);
   });
+
+  it("任意结局（包括坏结局）都会写入图鉴，作为特殊分支的解锁依据", () => {
+    expect(unlockEnding("off")).toBe(true);
+    expect(readAlbum()).toContain("off");
+    expect(readAlbum().length).toBeGreaterThan(0);
+    expect(unlockEnding("off")).toBe(false);
+  });
 });
