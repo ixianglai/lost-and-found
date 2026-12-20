@@ -118,6 +118,17 @@ async function run() {
   await page.locator(".scene-head h2").waitFor();
   check((await title()) === "三条规矩", "继续上次读回自动存档");
 
+  await page.goto(BASE + "/game?node=start&power=15");
+  await page.locator(".scene-head h2").waitFor();
+  const autoAfterDemo = await page.evaluate(() => {
+    try {
+      return JSON.parse(localStorage.getItem("lost-found.saves.v1") || "{}").auto?.state?.nodeId ?? "";
+    } catch {
+      return "";
+    }
+  });
+  check(autoAfterDemo === "manual", "演示深链只读场景，不覆盖玩家自动存档");
+
   check((await page.locator(".meter").count()) === 1, "顶部只保留一个数值条（手机电量）");
 
   console.log("— 5. 整活广告给提示并补电 —");
@@ -142,12 +153,21 @@ async function run() {
   check((await title()) === "暗格", "查看柜子最里面 → 暗格");
   await pick("关上柜门");
   check((await title()) === "23:20", "关上柜门 → 23:20 值班台");
+  check((await page.locator(".toast").count()) === 0, "换场景后不残留上一个场景的提示");
   check((await page.locator("button.choice", { hasText: "去开 3 号柜" }).count()) === 0, "值班台不再出现「去开 3 号柜」");
   check((await page.locator(".puzzle-input").count()) === 0, "没有再次弹出密码锁");
   await pick("回 3 号柜前");
   check((await title()) === "夜间剧本", "回 3 号柜前 → 直接看到已打开的柜子，不要求密码");
   await pick("拿着稿子去等林晚");
   check((await title()) === "00:00", "可以从柜子继续推进到 00:00");
+
+  await page.goto(BASE + "/game?node=locker3&power=61");
+  await page.locator(".puzzle-input input").waitFor();
+  await page.locator(".puzzle-input input").fill("0000");
+  await page.locator(".puzzle-input button").click();
+  await page.waitForTimeout(350);
+  const wrongToast = (await page.locator(".toast").innerText().catch(() => "")) || "";
+  check(wrongToast.includes("输错"), "密码答错：失败提示不被电量档位提示覆盖");
 
   console.log("— 5c. 背景音乐开关 —");
   const bgmBtn = page.locator(".bgm-toggle");

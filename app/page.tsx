@@ -21,7 +21,10 @@ export default function HomePage() {
     setUnlocked(readAlbum().length);
     setHasSave(!!readSaves().auto);
     setBgmMood("calm");
-    const refresh = () => setUnlocked(readAlbum().length);
+    const refresh = () => {
+      setUnlocked(readAlbum().length);
+      setHasSave(!!readSaves().auto);
+    };
     window.addEventListener(PROGRESS_SYNCED_EVENT, refresh);
     return () => window.removeEventListener(PROGRESS_SYNCED_EVENT, refresh);
   }, []);
@@ -67,7 +70,7 @@ export default function HomePage() {
       </header>
 
       <section className="home-foot">
-        <p>文字向分支叙事 · 手机电量单数值 · 自动存档 + 3 个手动存档位 · 本地运行，无网络依赖</p>
+        <p>文字向分支叙事 · 手机电量单数值 · 自动存档 + 3 个手动存档位 · 离线可玩，登录后图鉴云同步</p>
         <p className="home-tip">提示：底栏的「看广告」是整活，点完真的给提示。</p>
       </section>
     </main>

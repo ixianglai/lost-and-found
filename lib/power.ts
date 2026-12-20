@@ -12,8 +12,8 @@ export interface PowerState {
 /** 各档位的上限（含）：<=10 dying，<=20 critical，<=40 low，<=60 dim，其余 normal */
 const THRESHOLDS: { level: PowerLevel; stage: PowerStage; max: number; note: string }[] = [
   { level: 4, stage: "dying", max: 10, note: "只剩最后一点电了……屏幕随时会黑。" },
-  { level: 3, stage: "critical", max: 20, note: "电量告急！画面在闪、在抖，快想办法补电。" },
-  { level: 2, stage: "low", max: 40, note: "电量不足 40%，画面发灰，边缘开始出现雪花。" },
+  { level: 3, stage: "critical", max: 20, note: "电量告急！画面在闪、边缘泛红，快想办法补电。" },
+  { level: 2, stage: "low", max: 40, note: "电量不足 40%，画面发灰，暗角压了下来。" },
   { level: 1, stage: "dim", max: 60, note: "电量降到 60% 以下，屏幕暗了一截。" },
 ];
 

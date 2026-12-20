@@ -107,6 +107,7 @@ export async function getAccount(): Promise<AccountInfo | null> {
   try {
     const { data, error } = await c.auth.getSession();
     if (error || !data) return null;
+    signedInCache = true;
     return toAccount(data.user);
   } catch {
     return null;
@@ -119,6 +120,7 @@ export function onAccountChange(cb: (account: AccountInfo | null) => void): () =
   if (!c) return () => {};
   try {
     return c.auth.onAuthStateChange((_event, session) => {
+      signedInCache = !!session?.user;
       cb(toAccount(session?.user ?? null));
     });
   } catch {
@@ -167,6 +169,7 @@ export async function verifyPhoneCode(
       token: code.trim(),
     });
     if (res.error) return { ok: false, error: res.error.message || "验证码不正确或已过期" };
+    signedInCache = true;
     await syncNow();
     return { ok: true };
   } catch {
@@ -202,20 +205,34 @@ export async function handleOAuthReturn(): Promise<{ handled: boolean; error?: s
   const c = getClient();
   if (!c) return { handled: false };
   const url = new URL(window.location.href);
+  const provider = url.searchParams.get("provider");
   if (!url.searchParams.has("code") && !url.searchParams.has("error")) return { handled: false };
 
-  const provider = url.searchParams.get("provider");
-  if (provider !== "wechat" && provider !== "workbuddy") {
-    return { handled: true, error: "授权回调缺少有效的登录方式，请重新登录。" };
-  }
+  const clearParams = () => {
+    for (const key of ["code", "state", "provider"]) url.searchParams.delete(key);
+    window.history.replaceState(null, "", `${url.pathname}${url.search}${url.hash}`);
+  };
+
   try {
-    const handler = provider === "wechat" ? c.auth.handleWechatWebCallback : c.auth.handleWorkBuddyCallback;
-    if (typeof handler !== "function") return { handled: true, error: "当前版本不支持这种登录方式" };
-    const res = await handler.call(c.auth);
+    /* WorkBuddy 回调：SDK 要求无条件先试一次（回调地址不一定带 provider）。
+     * 不是 WorkBuddy 回调时返回 { data: null, error: null }，不是失败。 */
+    if (provider !== "wechat") {
+      const wb = await c.auth.handleWorkBuddyCallback();
+      if (wb.error) return { handled: true, error: wb.error.message || "登录失败，请重试" };
+      if (wb.data) {
+        signedInCache = true;
+        clearParams();
+        await syncNow();
+        return { handled: true };
+      }
+    }
+
+    if (provider !== "wechat") return { handled: false };
+    const res = await c.auth.handleWechatWebCallback();
     if (res.error) return { handled: true, error: res.error.message || "登录失败，请重试" };
     if (res.data) {
-      for (const key of ["code", "state", "provider"]) url.searchParams.delete(key);
-      window.history.replaceState(null, "", `${url.pathname}${url.search}${url.hash}`);
+      signedInCache = true;
+      clearParams();
       await syncNow();
       return { handled: true };
     }
@@ -240,6 +257,7 @@ export async function syncNow(): Promise<{ ok: boolean; error?: string; added?: 
   try {
     const { data: session } = await c.auth.getSession();
     if (!session) return { ok: false, error: "请先登录账号" };
+    signedInCache = true;
 
     const pulled = await c.database.from(TABLE).select("album, album_meta, saves").maybeSingle();
     if (pulled.error) return { ok: false, error: pulled.error.message || "读取云端进度失败" };

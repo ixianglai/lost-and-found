@@ -73,13 +73,26 @@ function GameBody() {
   const [unlockedNew, setUnlockedNew] = useState(false);
 
   const toastTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const toastUntil = useRef(0);
   const seeded = useRef(false);
+  const demoSeed = useRef(false);
+  const skipAuto = useRef(false);
   const prevPowerLevel = useRef<PowerLevel | null>(null);
 
   const showToast = useCallback((msg: string, ms = 2400) => {
     setToast(msg);
+    toastUntil.current = Date.now() + ms;
     if (toastTimer.current) clearTimeout(toastTimer.current);
-    toastTimer.current = setTimeout(() => setToast(""), ms);
+    toastTimer.current = setTimeout(() => {
+      setToast("");
+      toastUntil.current = 0;
+    }, ms);
+  }, []);
+
+  const clearToast = useCallback(() => {
+    if (toastTimer.current) clearTimeout(toastTimer.current);
+    toastUntil.current = 0;
+    setToast("");
   }, []);
 
   useEffect(() => {
@@ -88,12 +101,14 @@ function GameBody() {
     };
   }, []);
 
-  /* 演示深链：/game?node=locker3&clues=oldlog&power=90 */
+  /* 演示深链：/game?node=locker3&clues=oldlog&power=90（只看场景，不写自动存档、不解锁图鉴） */
   useEffect(() => {
     if (seeded.current) return;
     const nodeId = params.get("node");
     if (nodeId && STORY[nodeId]) {
       seeded.current = true;
+      demoSeed.current = true;
+      prevPowerLevel.current = null;
       const base = createState();
       const clues = (params.get("clues") ?? "")
         .split(",")
@@ -110,6 +125,8 @@ function GameBody() {
     }
     if (params.get("continue")) {
       seeded.current = true;
+      skipAuto.current = true;
+      prevPowerLevel.current = null;
       const auto = readSaves().auto;
       if (auto) {
         setState(auto.state);
@@ -123,16 +140,22 @@ function GameBody() {
   const node = STORY[state.nodeId] ?? STORY[START_NODE];
   const ending = node.ending ? ENDINGS[node.ending] : null;
 
-  /* 自动存档：每走一步覆盖 auto；走到结局清空 auto */
+  /* 自动存档：每走一步覆盖 auto；走到结局清空 auto；演示深链不写入 */
   useEffect(() => {
+    if (demoSeed.current) return;
+    if (skipAuto.current) {
+      skipAuto.current = false;
+      return;
+    }
     const n = STORY[state.nodeId];
     if (!n) return;
     if (n.ending) dropSlot("auto");
     else writeSlot("auto", state);
   }, [state]);
 
-  /* 解锁结局 */
+  /* 解锁结局（演示深链不解锁） */
   useEffect(() => {
+    if (demoSeed.current) return;
     const n = STORY[state.nodeId];
     if (!n?.ending) return;
     const isNew = unlockEnding(n.ending);
@@ -140,12 +163,14 @@ function GameBody() {
     setUnlockedNew(isNew);
   }, [state.nodeId]);
 
-  /* 电量跌破档位时提示画面变化；电量回升时也告诉玩家屏幕稳住了 */
+  /* 电量跌破档位时提示画面变化；电量回升时也告诉玩家屏幕稳住了。
+   * 刚弹出过其他提示（谜题失败、剧情、广告解锁等）时不覆盖它。 */
   useEffect(() => {
     const lvl = powerLevel(state.power);
     const prev = prevPowerLevel.current;
     prevPowerLevel.current = lvl;
     if (prev === null || lvl === prev) return;
+    if (Date.now() < toastUntil.current) return;
     if (lvl > prev) {
       const note = powerNote(lvl);
       if (note) showToast(note, 3000);
@@ -190,10 +215,12 @@ function GameBody() {
     [node, state],
   );
 
-  function advance(next: GameState) {
+  function advance(next: GameState, keepToast = false) {
     setHistory((h) => [...h, state].slice(-40));
     setState(next);
     setInput("");
+    /* 换场景时清掉上一个场景的提示，避免「锁开了」跟到下一个场景 */
+    if (!keepToast) clearToast();
     window.scrollTo({ top: 0 });
   }
 
@@ -220,8 +247,14 @@ function GameBody() {
       return;
     }
     const res = solvePuzzle(state, STORY, node, value);
+    if (!res.ok) {
+      /* 答错留在原节点：保留失败原因，别被电量档位提示覆盖 */
+      showToast(res.message);
+      advance(res.state, true);
+      return;
+    }
+    advance(settle(res.state), true);
     showToast(res.message);
-    advance(settle(res.state));
   }
 
   function undo() {
@@ -240,6 +273,8 @@ function GameBody() {
 
   function restart() {
     dropSlot("auto");
+    prevPowerLevel.current = null;
+    clearToast();
     setState(createState());
     setHistory([]);
     setInput("");
@@ -294,6 +329,8 @@ function GameBody() {
         showToast("这个存档位还是空的");
         return;
       }
+      prevPowerLevel.current = null;
+      clearToast();
       setState(slot.state);
       setHistory([]);
       setInput("");
@@ -384,6 +421,7 @@ function GameBody() {
             </Link>
           </div>
         </div>
+        {toast ? <div className="toast">{toast}</div> : null}
       </main>
     );
   }
@@ -394,7 +432,7 @@ function GameBody() {
 
   return (
     <main className={`shell game ${fxClass}`.trim()} data-power-level={pState.level} data-power-stage={pState.stage}>
-      {/* 低电量画面层：暗角 / 扫描线 / 雪花 / 红色警示边 */}
+      {/* 低电量画面层：暗角 / 红色警示边 */}
       <div className="power-fx" aria-hidden="true">
         <i className="fx-vignette" />
         <i className="fx-warn" />
@@ -406,7 +444,7 @@ function GameBody() {
         </div>
         <div className="bar-right">
           <span
-            className={`meter ${state.power <= 20 ? "low" : ""} ${state.power <= 20 ? "critical" : ""}`}
+            className={`meter ${state.power <= 20 ? "low critical" : ""}`}
             title="手机电量：每走一步 -1，做危险的事会掉得更多，归零进入「关机」结局"
           >
             <i className="meter-ico">⚡</i>

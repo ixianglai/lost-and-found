@@ -196,6 +196,7 @@ export function importCode(code: string): number | false {
   }
   if (!raw || typeof raw !== "object") return false;
   const payload = raw as CodePayload;
+  if (!Array.isArray(payload.album) && !payload.slots && !payload.meta) return false;
 
   readAlbum();
   let added = 0;

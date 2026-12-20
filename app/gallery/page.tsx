@@ -43,7 +43,7 @@ function GalleryBody() {
         <h1>
           已解锁 <span className="accent">{unlocked.length}</span> / {total}
         </h1>
-        <p className="lede">结局只记录在本地，不会上传。同一台设备上会一直保留，也可以用进度码带走。</p>
+        <p className="lede">登录账号后，结局图鉴与存档会同步到账号，清缓存、换设备也能找回；未登录时只保存在这台设备，也可以用进度码带走。</p>
       </header>
 
       <section className="gallery-grid">

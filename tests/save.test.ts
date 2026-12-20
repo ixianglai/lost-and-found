@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { readAlbum, readAlbumMeta, readSaves, mergeProgress, snapshotProgress, unlockEnding, writeSlot } from "@/lib/save";
+import { exportCode, importCode, readAlbum, readAlbumMeta, readSaves, mergeProgress, snapshotProgress, unlockEnding, writeSlot } from "@/lib/save";
 import { createState } from "@/lib/engine";
 
 describe("进度快照与合并（账号云同步）", () => {
@@ -37,7 +37,7 @@ describe("进度快照与合并（账号云同步）", () => {
     expect(readSaves().s2?.state.nodeId).toBe("final");
   });
 
-  it("snapshotProgress 返回当前进度副本，空输入不改变任何数据", () => {
+  it("snapshotProgress 返回当前进度副本，空输入不改变任何数据；进度码只认进度数据", () => {
     const snap = snapshotProgress();
     expect(snap.album).toContain("true");
     expect(snap.slots.s1?.state.nodeId).toBe("locker3");
@@ -48,5 +48,9 @@ describe("进度快照与合并（账号云同步）", () => {
     expect(mergeProgress(null).added).toBe(0);
     expect(mergeProgress(undefined).added).toBe(0);
     expect(readAlbum().length).toBe(before);
+
+    expect(importCode("not-base64!!")).toBe(false);
+    expect(importCode(btoa(JSON.stringify({ hello: 1 })))).toBe(false);
+    expect(importCode(exportCode())).toBe(0);
   });
 });

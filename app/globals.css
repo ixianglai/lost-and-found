@@ -1340,11 +1340,11 @@ a {
 
 @media (max-width: 480px) {
   .bgm-toggle {
-    right: 8px;
-    bottom: calc(64px + env(safe-area-inset-bottom));
-    width: 30px;
-    height: 30px;
-    font-size: 13px;
+    right: 6px;
+    bottom: calc(50px + env(safe-area-inset-bottom));
+    width: 28px;
+    height: 28px;
+    font-size: 12px;
     opacity: 0.85;
   }
 }
@@ -1606,12 +1606,38 @@ a {
 
 @media (max-width: 480px) {
   .account-fab {
-    right: 8px;
-    bottom: calc(100px + env(safe-area-inset-bottom));
-    width: 30px;
-    height: 30px;
-    font-size: 12px;
+    right: 6px;
+    bottom: calc(82px + env(safe-area-inset-bottom));
+    width: 28px;
+    height: 28px;
+    font-size: 11px;
     opacity: 0.85;
+  }
+}
+
+/* 手机端给右下角悬浮按钮（账号 / BGM）让出一条右侧栏，避免盖住正文、选项与图鉴卡片 */
+@media (max-width: 480px) {
+  .game {
+    padding-bottom: 132px;
+  }
+  .home {
+    padding-bottom: 96px;
+  }
+  .gallery {
+    padding-bottom: 110px;
+  }
+  .ending-screen {
+    padding-bottom: 110px;
+  }
+  .choices,
+  .home-stats,
+  .home-foot,
+  .gallery-grid,
+  .ending-inner {
+    padding-right: 36px;
+  }
+  .home-stats {
+    gap: 16px;
   }
 }
 

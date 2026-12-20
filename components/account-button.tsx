@@ -141,7 +141,7 @@ export default function AccountButton() {
       setMsg(res.error ?? "同步失败，请稍后再试");
       return;
     }
-    setMsg(res.added ? `已同步，云端新增 ${res.added} 个结局` : "已同步，本地与云端一致");
+    setMsg(res.added ? `已同步，从云端找回 ${res.added} 个结局` : "已同步，本地与云端一致");
   }
 
   async function onSignOut() {
