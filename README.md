@@ -106,13 +106,13 @@ lost-and-found/
 │   ├── cloud.ts           # 账号登录（手机验证码 / 微信 / WorkBuddy）与云同步
 │   ├── asset.ts           # 静态资源路径（拼接 GitHub Pages basePath）
 │   └── save.ts            # 存档槽、图鉴并集、进度码、进度快照与合并
-├── public/images/         # 15 张 WebP 插画（封面 / 场景 / 人物 / 7 个结局）
+├── public/images/         # 15 张 WebP 插画（封面 / 场景 / 人物 / 9 个结局，并肩与同淋分别复用林晚与走廊人影）
 ├── tests/
 │   ├── engine.test.ts     # 48 个单元测试（引擎 + 剧情完整性 + 拼合谜题 + 分支路线 + 特殊分支解锁与提示）
 │   ├── hint.test.ts       # 6 个单元测试（提示检索与不剧透）
 │   ├── chat.test.ts       # 12 个单元测试（对话边界、闲聊、线索检索、追问建议）
 │   ├── bgm.test.ts        # 5 个单元测试（节点 / 结局 → 氛围映射）
-│   ├── save.test.ts       # 3 个单元测试（云同步的进度合并：图鉴并集、存档取新）
+│   ├── save.test.ts       # 4 个单元测试（云同步的进度合并：图鉴并集、存档取新）
 │   └── power.test.ts      # 5 个单元测试（电量阈值、档位映射与提示文案）
 ├── serve.mjs              # 生产静态服务（把 out/ 挂在 $PORT，供 WorkBuddy 发布）
 ├── scripts/e2e.mjs        # 端到端测试（需先启动服务）
