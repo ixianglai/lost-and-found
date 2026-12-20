@@ -1425,3 +1425,151 @@ a {
     max-height: 120px;
   }
 }
+
+/* AI 对话（值班助手小失） */
+.chat-box {
+  width: min(560px, 100%);
+  padding: 20px 18px;
+}
+
+.chat-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 12px;
+}
+
+.chat-head .modal-title {
+  margin-bottom: 0;
+}
+
+.chat-badge {
+  font-family: var(--mono);
+  font-size: 9px;
+  letter-spacing: 0.08em;
+  color: var(--ink-faint);
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  padding: 2px 8px;
+  white-space: nowrap;
+}
+
+.chat-log {
+  height: min(42vh, 320px);
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 10px 2px;
+  margin-bottom: 10px;
+  border-top: 1px solid var(--line);
+  border-bottom: 1px solid var(--line);
+}
+
+.chat-msg {
+  display: flex;
+}
+
+.chat-msg.user {
+  justify-content: flex-end;
+}
+
+.chat-bubble {
+  max-width: 88%;
+  font-size: 13px;
+  line-height: 1.75;
+  padding: 8px 12px;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid var(--line);
+  color: #d5cec0;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+.chat-msg.user .chat-bubble {
+  background: rgba(184, 56, 42, 0.16);
+  border-color: rgba(184, 56, 42, 0.35);
+  color: #f0e8da;
+}
+
+.chat-msg.bot .chat-bubble {
+  border-left: 2px solid rgba(110, 231, 168, 0.4);
+}
+
+.chat-src {
+  display: block;
+  font-family: var(--mono);
+  font-size: 9px;
+  letter-spacing: 0.12em;
+  color: var(--green);
+  margin-bottom: 3px;
+}
+
+.chat-typing {
+  color: var(--ink-faint);
+  font-style: italic;
+}
+
+.chat-quick {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 10px;
+}
+
+.chat-chip {
+  font-size: 11px;
+  padding: 5px 10px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  color: var(--ink-dim);
+  background: rgba(255, 255, 255, 0.02);
+  transition: all 0.2s;
+}
+
+.chat-chip:hover:not(:disabled) {
+  color: var(--ink);
+  border-color: var(--line-2);
+}
+
+.chat-chip:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+.chat-input-row {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 4px;
+}
+
+.chat-input-row input {
+  flex: 1;
+  min-width: 0;
+  background: rgba(0, 0, 0, 0.45);
+  border: 1px solid var(--line);
+  padding: 10px 12px;
+  color: var(--ink);
+  font-size: 13px;
+  outline: none;
+}
+
+.chat-input-row input:focus {
+  border-color: var(--line-2);
+}
+
+.chat-input-row input::placeholder {
+  color: var(--ink-faint);
+}
+
+.chat-input-row .modal-btn {
+  flex: none;
+  min-width: 64px;
+}
+
+.chat-input-row .modal-btn:disabled {
+  opacity: 0.45;
+  cursor: default;
+}

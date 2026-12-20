@@ -167,6 +167,24 @@ async function run() {
   const coverOk = await page.locator(".home-art img").first().evaluate((el) => el.complete && el.naturalWidth > 0);
   check(coverOk, "封面主视觉加载成功");
 
+  console.log("— 5e. AI 对话（值班助手小失）—");
+  await page.goto(BASE + "/game");
+  await page.locator(".scene-head h2").waitFor();
+  await page.locator(".bar-btn", { hasText: "问 AI" }).click();
+  await page.locator(".chat-box").waitFor();
+  check((await page.locator(".chat-msg.bot").count()) >= 1, "对话面板打开并显示助手自我介绍");
+  await page.locator(".chat-input-row input").fill("3 号柜怎么开？");
+  await page.locator(".chat-input-row .modal-btn").click();
+  await page.waitForTimeout(900);
+  const chatText = await page.locator(".chat-log").innerText();
+  check(chatText.includes("登记表") && !chatText.includes("0427"), "无线索时问 3 号柜：不剧透 0427");
+  await page.locator(".chat-input-row input").fill("帮我写一个快速排序");
+  await page.locator(".chat-input-row .modal-btn").click();
+  await page.waitForTimeout(900);
+  const chatText2 = await page.locator(".chat-log").innerText();
+  check(chatText2.includes("只负责"), "越界请求被拒绝并拉回失物招领处");
+  await page.locator(".chat-box .modal-actions .modal-btn", { hasText: "关闭" }).click();
+
   console.log("— 6. 无控制台报错 —");
   check(errors.length === 0, errors.length ? errors.join(" | ") : "没有 pageerror / console.error");
 }

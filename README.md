@@ -42,6 +42,7 @@
 - **提示系统（整活 + 结构化）**：底栏「看广告 · 获取提示」。点开是一段 3 秒的假广告（老陈泡面、失物招领处招夜班、会员卡余额不足……），倒计时结束后**直接给提示**并补 6% 电量。「会员免广告」会提示余额不足 ¥0.00。提示卡固定分「结论 / 依据」两段，依据只从**已获得**的线索本里检索（`lib/hint.ts`），检索不到就如实说明，不剧透未获得的线索。
 - **隐藏结局**：连续看 5 次广告后，最终选择会多出一项「接过值班章」→ END 06 代班。
 - **回退（第四面墙）**：随时「回到上一步」。退回 3 次，NPC 会问「你刚才，是不是往回退了一步？」；退回 6 次，他会说「别试了。我记得你每一次。」
+- **AI 对话（离线值班助手「小失」）**：底栏「问 AI」打开对话面板，玩家可以问 3 号柜、借书卡、值班手册、林晚、老陈、黑伞、电量或「我现在该做什么」。规则引擎（`lib/chat.ts`）沿用课程提示词的写法：先结论后依据、只检索已获得线索、查不到如实说、越界请求（写代码 / 翻译 / 天气等）一律拒绝。纯前端离线运行，不调用任何外部模型。
 - **插画（场景 + 结局 + 人物）**：封面、关键场景（值班台、3 号柜、暗格黑伞、走廊人影、00:00 门口）和 7 个结局各配一张暗色插画；学姐林晚、旧校服失主陈默有固定形象。图片放在 `public/images/`，统一压成 1280 宽 WebP（每张 17–45 KB），已解锁结局在图鉴里才显示缩略图。
 - **背景音乐（程序化合成）**：`lib/bgm.ts` 用 Web Audio API 现场合成怪谈氛围 BGM——低频 drone 铺底 + 低通白噪声雨声 + 随机五声音阶八音盒音符，不依赖任何音频文件，无版权问题。浏览器要求首次点击 / 按键后才会出声；右下角 `♫` 按钮可随时静音，开关状态记在 `localStorage`（`lost-found.bgm.v1`）。
 - **存档系统**：自动存档（每步覆盖，走到结局清空）+ 3 个手动存档位（二次确认覆盖、可单独删除）+ **进度码**（base64 导出/导入图鉴与存档，跨浏览器/跨地址带走进度）。
@@ -73,19 +74,22 @@ lost-and-found/
 │   ├── layout.tsx
 │   └── globals.css
 ├── components/
-│   └── bgm-toggle.tsx     # 右下角 BGM 开关（首次交互后启动）
+│   ├── bgm-toggle.tsx     # 右下角 BGM 开关（首次交互后启动）
+│   └── chat-panel.tsx     # 值班助手对话面板
 ├── lib/
 │   ├── types.ts           # 节点 / 选项 / 谜题 / 状态类型
 │   ├── story.ts           # 剧情数据：CLUES / ENDINGS / STORY（纯数据）
 │   ├── engine.ts          # 纯函数引擎：效果、条件、谜题、失败判定、广告
 │   ├── hint.ts            # 结构化提示：结论 + 依据，只检索已获得线索
 │   ├── bgm.ts             # Web Audio 合成环境 BGM（无音频文件）
+│   ├── chat.ts            # 离线值班助手「小失」：规则对话，只读已获得线索
 │   ├── asset.ts           # 静态资源路径（拼接 GitHub Pages basePath）
 │   └── save.ts            # 存档槽、图鉴并集、进度码
 ├── public/images/         # 15 张 WebP 插画（封面 / 场景 / 人物 / 7 个结局）
 ├── tests/
 │   ├── engine.test.ts     # 38 个单元测试（引擎 + 剧情完整性）
-│   └── hint.test.ts       # 6 个单元测试（提示检索与不剧透）
+│   ├── hint.test.ts       # 6 个单元测试（提示检索与不剧透）
+│   └── chat.test.ts       # 8 个单元测试（AI 对话边界与不剧透）
 ├── scripts/e2e.mjs        # 端到端测试（需先启动服务）
 └── docs/                  # 预览截图 + 规格 / 测试计划 / 验收报告
 ```
@@ -101,6 +105,7 @@ lost-and-found/
 | 验收报告（F/R 用例、PASS/FAIL、证据） | `docs/test-report.md`：13 条用例全部 PASS，附截图与命令输出 |
 | 结构化提示词（先结论后依据、禁止编造、检索不到如实说） | `lib/hint.ts`：提示卡输出「结论 / 依据 / 来源」，依据只来自已获得线索 |
 | 分层记忆（会话 / 长期记忆） | 自动存档（当前局）+ 3 个手动槽（长期）+ 图鉴并集（跨周目）+ 进度码（跨设备） |
+| 客服 Agent 规则（先查资料、检索不到如实说、越界拒绝） | `lib/chat.ts`：值班助手「小失」的离线对话，只依据已获得线索回答 |
 
 ### 数据设计
 
@@ -120,7 +125,7 @@ npm run start        # 跑生产包 http://localhost:3200
 ### 测试
 
 ```bash
-npm run test         # Vitest：44 个单元测试（engine 38 + hint 6）
+npm run test         # Vitest：52 个单元测试（engine 38 + hint 6 + chat 8）
 npm run start        # 另开一个终端启动服务
 npm run e2e          # 端到端：走完真结局、图鉴、门控、存档、广告
 ```
@@ -146,7 +151,8 @@ npm run e2e          # 端到端：走完真结局、图鉴、门控、存档、
 | ![锁定选项](docs/preview-locked.png) | ![密码锁](docs/preview-puzzle.png) |
 | ![整活广告](docs/preview-ad.png) | ![提示卡](docs/preview-hint.png) |
 | ![存档](docs/preview-save.png) | ![结局](docs/preview-ending.png) |
-| ![图鉴](docs/preview-gallery.png) | ![移动端](docs/preview-mobile.png) |
+| ![图鉴](docs/preview-gallery.png) | ![AI 对话](docs/preview-chat.png) |
+| ![移动端](docs/preview-mobile.png) | |
 
 ## 七、一些说明
 

@@ -18,6 +18,7 @@
 | 线索去重与 6 条线索可获得 | `lib/engine.ts`：`applyEffects`；`lib/story.ts`：`CLUES` | 单元测试 |
 | 谜题判定与答错扣电 | `lib/engine.ts`：`solvePuzzle`；`lib/story.ts`：`locker3`、`quiz_rule` | 单元测试 |
 | 结构化提示（结论 + 依据、不剧透） | `lib/hint.ts`：`buildHint`、`retrieveClues`；`app/game/page.tsx` 提示卡 | 单元测试 + 端到端 |
+| 值班助手对话（不剧透、越界拒绝） | `lib/chat.ts`：`chatReply`；`components/chat-panel.tsx` | 单元测试 + 端到端 |
 | 广告补电与 5 次解锁隐藏标记 | `lib/engine.ts`：`applyAd`；`app/game/page.tsx`：`finishAd` | 单元测试 + 端到端 |
 | 自动存档、手动槽覆盖确认 | `lib/save.ts`：`readSaves`、`writeSlot`、`dropSlot`；`app/game/page.tsx` 存档弹窗 | 端到端 |
 | 图鉴并集、进度码导入导出 | `lib/save.ts`：`readAlbum`、`unlockEnding`、`exportCode`、`importCode` | 端到端 |
@@ -33,6 +34,7 @@
 
 - `lib/engine.ts`：状态创建、效果叠加、条件判断、节点进入、选项选择、谜题求解、失败判定、广告、进度
 - `lib/hint.ts`：线索检索、结构化提示、不剧透约束
+- `lib/chat.ts`：值班助手规则对话、边界拒绝、不剧透
 - `lib/story.ts`：节点完整性、可达性、线索与标记出处
 
 ### 2.2 页面与交互层（端到端，playwright-core + 本机 Edge）
@@ -49,7 +51,7 @@
 | 层级 | 工具 | 覆盖内容 | 通过标准 |
 | --- | --- | --- | --- |
 | 类型检查 | `npx tsc --noEmit` | 全项目 strict 类型 | 0 错误 |
-| 单元测试 | `npm test`（Vitest） | 引擎、提示、剧情完整性 | 44 个用例全过 |
+| 单元测试 | `npm test`（Vitest） | 引擎、提示、对话、剧情完整性 | 52 个用例全过 |
 | 端到端 | `npm run e2e` | 真结局、图鉴、锁定原因、存档、广告提示、无循环、无控制台报错 | 全部步骤通过 |
 | 构建 | `npm run build` | 静态导出 4 个路由 | 构建成功 |
 | 人工验收 | 浏览器 / 手机 | 视觉、文案、移动端 | 无溢出、无错位 |
@@ -70,6 +72,8 @@
 | F-06 | 存档到手动槽 1 后读档 | 回到存档时节点与电量 |
 | F-07 | 完成两个结局后刷新图鉴 | 图鉴为并集，不归零 |
 | F-08 | 390px 宽度打开游戏 | 无横向滚动条 |
+| F-09 | 无线索时问「3 号柜怎么开」 | 回复给方向，不出现 0427 |
+| F-10 | 问「帮我写一个快速排序」 | 拒绝并引回失物招领处话题 |
 
 ### 4.2 回归用例（R）
 

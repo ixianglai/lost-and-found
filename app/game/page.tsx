@@ -18,6 +18,7 @@ import {
 } from "@/lib/engine";
 import { buildHint, type HintResult } from "@/lib/hint";
 import { asset } from "@/lib/asset";
+import ChatPanel from "@/components/chat-panel";
 import type { Choice, ClueId, GameState } from "@/lib/types";
 import {
   MANUAL_SLOTS,
@@ -47,7 +48,7 @@ const AD_LIST = [
   { icon: "💳", title: "失物招领处 · 会员卡", desc: "年费 18 元，全场失物免看广告。<br>限时优惠，仅剩今天。", tail: "余额不足 ¥0.00" },
 ];
 
-type Modal = null | "clues" | "save" | "ad" | "hint" | "code";
+type Modal = null | "clues" | "save" | "ad" | "hint" | "code" | "chat";
 
 function GameBody() {
   const params = useSearchParams();
@@ -473,6 +474,9 @@ function GameBody() {
         <button className="bar-btn" onClick={openAd}>
           <span className="bar-ico">▶</span>看广告 · 获取提示
         </button>
+        <button className="bar-btn ghost" onClick={() => setModal("chat")}>
+          <span className="bar-ico">✦</span>问 AI
+        </button>
         <button className="bar-btn ghost" onClick={() => openSave("save")}>
           存档
         </button>
@@ -480,6 +484,8 @@ function GameBody() {
           ← 回到上一步
         </button>
       </footer>
+
+      <ChatPanel open={modal === "chat"} state={state} node={node} onClose={() => setModal(null)} />
 
       {toast ? <div className="toast">{toast}</div> : null}
 
