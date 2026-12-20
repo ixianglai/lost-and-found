@@ -405,6 +405,62 @@ export function chatReply(raw: string, state: GameState, node: StoryNode): ChatR
     };
   }
 
+  if (has(t, ["排班表", "名单", "谁值过班", "我的名字", "为什么是我"])) {
+    if (hasClue("roster")) {
+      return {
+        text: `结论：每年 4 月 27 日都有人值班，最后一行是你的名字，笔迹和林晚一样。依据：${CLUES.roster.body.replace(/\n/g, " ")}`,
+        source: "clue",
+        clueIds: ["roster"],
+        suggestions: tips,
+      };
+    }
+    return {
+      text: "结论：线索本里还没有排班表的记录。依据：去 3 号柜门内侧看看，那里贴着东西。",
+      source: "none",
+      suggestions: tips,
+    };
+  }
+
+  if (has(t, ["残页", "碎片", "碎纸", "拼起来", "拼图", "求救信"])) {
+    if (hasClue("rule")) {
+      return {
+        text: `结论：残页拼出来的是一条还伞的规则，也是一封求救信。依据：${CLUES.rule.body.replace(/\n/g, " ")}`,
+        source: "clue",
+        clueIds: ["rule"],
+        suggestions: tips,
+      };
+    }
+    if (hasClue("scrap") || hasClue("shreds")) {
+      return {
+        text: "结论：残页还没拼完整。依据：旧登记表最后一页有半张，3 号柜门内侧还有几片碎纸，把两处凑齐再拼。",
+        source: "clue",
+        clueIds: [hasClue("scrap") ? "scrap" : "shreds"],
+        suggestions: tips,
+      };
+    }
+    return {
+      text: "结论：线索本里还没有残页的记录。依据：先翻翻 2003 年登记表的最后一页。",
+      source: "none",
+      suggestions: tips,
+    };
+  }
+
+  if (has(t, ["v1", "剧本v1", "作者", "谁写的", "排练室", "活动室"])) {
+    if (hasClue("drama")) {
+      return {
+        text: `结论：《夜间剧本 v1》是陈默写的，v3 是林晚改的。依据：${CLUES.drama.body.replace(/\n/g, " ")}`,
+        source: "clue",
+        clueIds: ["drama"],
+        suggestions: tips,
+      };
+    }
+    return {
+      text: "结论：线索本里还没有旧剧本的记录。依据：二楼有间戏剧社活动室，门没锁。",
+      source: "none",
+      suggestions: tips,
+    };
+  }
+
   if (has(t, ["黑伞", "伞", "陈默", "失主", "值班表"])) {
     if (hasClue("umbrella")) {
       return {
@@ -419,6 +475,14 @@ export function chatReply(raw: string, state: GameState, node: StoryNode): ChatR
         text: "结论：2003 年登记表记着一把黑伞，失主未领。依据：第 13 行写着「失物：一把黑伞」。",
         source: "clue",
         clueIds: ["oldlog"],
+        suggestions: tips,
+      };
+    }
+    if (hasClue("drama")) {
+      return {
+        text: `结论：陈默是 2003 级戏剧社的成员，《夜间剧本 v1》的作者，也是照片里拎黑伞的人。依据：${CLUES.drama.body.replace(/\n/g, " ")}`,
+        source: "clue",
+        clueIds: ["drama"],
         suggestions: tips,
       };
     }

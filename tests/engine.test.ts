@@ -192,6 +192,30 @@ describe("谜题", () => {
     expect(res.state.power).toBe(0);
     expect(failureOf(res.state)).toBe("ending_off");
   });
+
+  it("拼合谜题：顺序不对扣电留在原节点，拼对后得到规则线索", () => {
+    const s = moveTo(createState(), STORY, "assemble_rule");
+    const wrong = solvePuzzle(s, STORY, STORY.assemble_rule, "p3|p1|p5|p2|p4");
+    expect(wrong.ok).toBe(false);
+    expect(wrong.state.nodeId).toBe("assemble_rule");
+    expect(wrong.state.power).toBe(s.power - 4);
+
+    const right = solvePuzzle(s, STORY, STORY.assemble_rule, "p1|p2|p3|p4|p5");
+    expect(right.ok).toBe(true);
+    expect(right.state.nodeId).toBe("assemble_ok");
+    expect(right.state.clues).toContain("rule");
+    expect(right.state.flags.rule_assembled).toBe(true);
+  });
+
+  it("拼出残页后，00:00 多出「按残页上写的做」的真结局选项", () => {
+    const choice = STORY.final.choices!.find((c) => c.label.startsWith("按残页上写的做"))!;
+    const bare = createState();
+    expect(isChoiceVisible(bare, choice)).toBe(false);
+    const withRule = { ...bare, clues: ["rule" as const] };
+    expect(isChoiceVisible(withRule, choice)).toBe(true);
+    expect(isChoiceAvailable(withRule, choice)).toBe(false);
+    expect(isChoiceAvailable({ ...withRule, clues: ["rule", "umbrella"] }, choice)).toBe(true);
+  });
 });
 
 describe("失败判定与广告", () => {
@@ -394,8 +418,8 @@ describe("剧情完整性", () => {
     });
   });
 
-  it("线索 6 条，且都能在剧情中获得", () => {
-    expect(Object.keys(CLUES)).toHaveLength(6);
+  it("线索 13 条，且都能在剧情中获得", () => {
+    expect(Object.keys(CLUES)).toHaveLength(13);
     const gained = new Set<string>();
     nodes.forEach((n) => {
       (n.enter?.clues ?? []).forEach((c) => gained.add(c));

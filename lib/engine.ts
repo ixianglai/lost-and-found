@@ -86,7 +86,12 @@ export function solvePuzzle(
 ): { ok: boolean; state: GameState; message: string } {
   const puzzle = node.puzzle as Puzzle;
   const value = input.trim();
-  const ok = puzzle.kind === "quiz" ? value.toUpperCase() === puzzle.answer.toUpperCase() : value === puzzle.answer;
+  const ok =
+    puzzle.kind === "assemble"
+      ? value === puzzle.answer
+      : puzzle.kind === "quiz"
+        ? value.toUpperCase() === puzzle.answer.toUpperCase()
+        : value === puzzle.answer;
   if (!ok) {
     return {
       ok: false,

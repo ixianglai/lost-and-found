@@ -623,6 +623,134 @@ a {
   flex-shrink: 0;
 }
 
+/* 拼合谜题：碎片 → 槽位 */
+.puzzle-assemble {
+  margin-top: 16px;
+}
+
+.assemble-slots {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 12px;
+  border: 1px dashed var(--line-2);
+  background: rgba(0, 0, 0, 0.25);
+}
+
+.assemble-slot {
+  min-height: 40px;
+  display: flex;
+  align-items: center;
+  padding: 8px 12px;
+  border: 1px solid transparent;
+  font-size: 13px;
+  line-height: 1.6;
+  text-align: left;
+  color: var(--ink-faint);
+  transition: all 0.18s ease;
+}
+
+.assemble-slot:disabled {
+  cursor: default;
+  opacity: 1;
+}
+
+.assemble-slot.filled {
+  border-color: rgba(201, 162, 39, 0.35);
+  background: rgba(201, 162, 39, 0.07);
+  color: var(--ink);
+}
+
+.assemble-slot.filled:hover {
+  border-color: rgba(184, 56, 42, 0.55);
+  background: rgba(184, 56, 42, 0.08);
+  color: var(--ink-dim);
+}
+
+.slot-empty {
+  font-family: var(--mono);
+  font-size: 10px;
+  letter-spacing: 0.2em;
+}
+
+.assemble-pool {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 12px;
+}
+
+.assemble-piece {
+  min-height: 40px;
+  padding: 8px 12px;
+  border: 1px solid var(--line-2);
+  background: rgba(255, 255, 255, 0.02);
+  font-size: 13px;
+  line-height: 1.6;
+  color: var(--ink-dim);
+  transition: all 0.18s ease;
+}
+
+.assemble-piece:hover {
+  border-color: rgba(201, 162, 39, 0.55);
+  color: var(--ink);
+  background: rgba(201, 162, 39, 0.08);
+}
+
+.assemble-actions {
+  display: flex;
+  gap: 8px;
+  margin-top: 14px;
+}
+
+.assemble-reset,
+.assemble-submit {
+  min-height: 42px;
+  padding: 10px 16px;
+  border: 1px solid var(--line-2);
+  font-size: 12px;
+  letter-spacing: 0.12em;
+  transition: all 0.2s;
+}
+
+.assemble-reset {
+  color: var(--ink-dim);
+}
+
+.assemble-reset:hover:not(:disabled) {
+  color: var(--ink);
+}
+
+.assemble-submit {
+  flex: 1;
+  border-color: rgba(201, 162, 39, 0.45);
+  color: var(--accent-2);
+}
+
+.assemble-submit:hover:not(:disabled) {
+  background: rgba(201, 162, 39, 0.12);
+}
+
+.assemble-reset:disabled,
+.assemble-submit:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+
+@media (max-width: 480px) {
+  .assemble-slots {
+    padding: 8px;
+  }
+  .assemble-slot {
+    padding: 7px 9px;
+    font-size: 12.5px;
+  }
+  .assemble-piece {
+    font-size: 12.5px;
+    padding: 7px 10px;
+  }
+}
+
 /* 选项 */
 .choices {
   display: flex;

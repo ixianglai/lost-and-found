@@ -10,8 +10,8 @@
 ## 验收结论
 
 - **结论**：通过
-- **统计**：共 18 项，PASS 17 项，待账号实测 1 项，FAIL 0 项，BLOCKED 0 项，NOT RUN 0 项。
-- **依据**：单元测试 69 项全过（`tests/engine.test.ts` 38 项、`tests/hint.test.ts` 6 项、`tests/chat.test.ts` 12 项、`tests/bgm.test.ts` 5 项、`tests/save.test.ts` 3 项、`tests/power.test.ts` 5 项）；端到端脚本 `scripts/e2e.mjs` 在本地与发布链接均全部通过；`next build` 静态预渲染成功；移动端 390px 无横向溢出。
+- **统计**：共 19 项，PASS 18 项，待账号实测 1 项，FAIL 0 项，BLOCKED 0 项，NOT RUN 0 项。
+- **依据**：单元测试 71 项全过（`tests/engine.test.ts` 40 项、`tests/hint.test.ts` 6 项、`tests/chat.test.ts` 12 项、`tests/bgm.test.ts` 5 项、`tests/save.test.ts` 3 项、`tests/power.test.ts` 5 项）；端到端脚本 `scripts/e2e.mjs` 在本地与发布链接均全部通过；`next build` 静态预渲染成功；移动端 390px 无横向溢出。
 
 ## 用例执行结果
 
@@ -30,6 +30,7 @@
 | F-11 | 日常 → 异样 → 紧张 → 结局节点切换 | 每个节点对应不同 BGM 氛围，雨声持续不断 | 5 个节点映射出 6 种氛围（含结局收束曲），切换只交叉淡化音乐层 | PASS | `tests/bgm.test.ts`、e2e 第 5c 段 |
 | F-12 | 账号面板：手机号校验、WorkBuddy 登录跳转、数据表与 RLS | 能发起登录；登录后图鉴 / 存档按账号隔离保存 | 面板可打开，空手机号提示格式错误，WorkBuddy 登录跳转到授权页；`lost_found_progress` 表已建并启用 4 条 owner-only RLS 策略 | PASS（登录后跨设备同步待真实账号实测） | 发布链接实测、`lib/cloud.ts`、`lib/save.ts` `mergeProgress`、`tests/save.test.ts` |
 | F-13 | 深链打开 `power=90/55/35/15/5`，并让电量从 61 走到 60 | 五档画面依次切换，低电量只叠加暗角与红色警示边并弹提示 | 档位依次为 normal / dim / low / critical / dying；15% 时 vignette 0.60、warn 0.22 且插画变暗，无雪花 / 扫描线图层；跌破 60% 弹出「屏幕暗了一截」；底栏不再重复放「存档」 | PASS | `docs/preview-lowpower.png`、`tests/power.test.ts`、e2e 第 5f 段 |
+| F-14 | 新剧情与拼合残页：抽屉 → 排练室 → 登记表最后一页 → 柜门内侧 → 拼错 / 拼对 → 00:00 | 新线索可收集；拼错扣电清空；拼对揭开规则并多出最终选项 | 抽屉得 2 条线索、排练室得 v1 剧本、柜门内侧得排班表与碎纸；拼错提示「接缝对不上」并清空槽位，拼对进入「一封求救信」，00:00 出现「按残页上写的做」 | PASS | `docs/preview-assemble.png`、`tests/engine.test.ts` 拼合谜题用例、e2e 第 5g 段 |
 | R-01 | 电量归零 | 进入 END 03 关机 | `failureOf` 返回 `ending_off` | PASS | `tests/engine.test.ts` 失败判定用例 |
 | R-02 | 走廊碰水 | 进入 END 05 失常 | 选项直达 `ending_mad` | PASS | `tests/engine.test.ts` 失常结局用例 |
 | R-03 | 看满 5 次广告后到最终节点 | 出现隐藏选项「接过值班章」 | `hintMaster` 写入，选项可见可选 | PASS | `tests/engine.test.ts` 隐藏结局用例 |
@@ -49,7 +50,7 @@
 
 ## 关键证据
 
-- 单元测试：`npm test` → `Test Files 6 passed (6)`、`Tests 69 passed (69)`
-- 端到端：`npm run e2e` → `✅ 全部通过`（本地与 https://lost-found-night.app.workbuddy.host/?sharecode=CVPVUDJMZ6 ，含 5b 无循环、5c BGM、5d 插画、5e AI 对话、5f 低电量画面、6 无控制台报错）
+- 单元测试：`npm test` → `Test Files 6 passed (6)`、`Tests 71 passed (71)`
+- 端到端：`npm run e2e` → `✅ 全部通过`（本地与 https://lost-found-night.app.workbuddy.host/?sharecode=CVPVUDJMZ6 ，含 5b 无循环、5c BGM、5d 插画、5e AI 对话、5f 低电量画面、5g 新剧情与拼合残页、6 无控制台报错）
 - 构建：`npm run build` → `/`、`/gallery`、`/game`、`/icon.svg` 静态预渲染
-- 截图：`docs/preview-cover.png`、`preview-game.png`、`preview-locked.png`、`preview-puzzle.png`、`preview-ad.png`、`preview-hint.png`、`preview-save.png`、`preview-chat.png`、`preview-ending.png`、`preview-gallery.png`、`preview-mobile.png`、`preview-lowpower.png`
+- 截图：`docs/preview-cover.png`、`preview-game.png`、`preview-locked.png`、`preview-puzzle.png`、`preview-assemble.png`、`preview-ad.png`、`preview-hint.png`、`preview-save.png`、`preview-chat.png`、`preview-ending.png`、`preview-gallery.png`、`preview-mobile.png`、`preview-lowpower.png`

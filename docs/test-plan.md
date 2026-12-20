@@ -16,8 +16,8 @@
 | 电量分档与画面变化 | `lib/power.ts`：`powerState`、`powerLevel`、`powerClass`、`powerNote`；`app/game/page.tsx`、`app/globals.css` 低电量图层 | 单元测试 + 端到端 + 截图 |
 | 选项门控（if / hideIf / onlyIf） | `lib/engine.ts`：`meetsCondition`、`isChoiceAvailable`、`isChoiceVisible`；`lib/story.ts` 各节点 `choices` | 单元测试 + 端到端 |
 | 锁定选项展示原因 | `app/game/page.tsx`：选项渲染 `lockedHint` | 端到端 |
-| 线索去重与 6 条线索可获得 | `lib/engine.ts`：`applyEffects`；`lib/story.ts`：`CLUES` | 单元测试 |
-| 谜题判定与答错扣电 | `lib/engine.ts`：`solvePuzzle`；`lib/story.ts`：`locker3`、`quiz_rule` | 单元测试 |
+| 线索去重与 13 条线索可获得 | `lib/engine.ts`：`applyEffects`；`lib/story.ts`：`CLUES` | 单元测试 |
+| 谜题判定与答错扣电（密码 / 判断 / 拼合） | `lib/engine.ts`：`solvePuzzle`；`lib/story.ts`：`locker3`、`quiz_rule`、`assemble_rule`；`app/game/page.tsx` 拼合交互 | 单元测试 + 端到端 |
 | 结构化提示（结论 + 依据、不剧透） | `lib/hint.ts`：`buildHint`、`retrieveClues`；`app/game/page.tsx` 提示卡 | 单元测试 + 端到端 |
 | 值班助手对话（不剧透、越界拒绝、闲聊与线索检索） | `lib/chat.ts`：`chatReply`、`retrieveKnown`、`suggestFollowUps`；`components/chat-panel.tsx` | 单元测试 + 端到端 |
 | BGM 雨夜氛围与事件切换 | `lib/bgm.ts`：`moodForNode`、`setBgmMood`、雨声 / 雷声 / 各氛围音乐层；`app/game/page.tsx` | 单元测试 + 端到端 |
@@ -56,8 +56,8 @@
 | 层级 | 工具 | 覆盖内容 | 通过标准 |
 | --- | --- | --- | --- |
 | 类型检查 | `npx tsc --noEmit` | 全项目 strict 类型 | 0 错误 |
-| 单元测试 | `npm test`（Vitest） | 引擎、提示、对话、BGM、电量画面、剧情完整性 | 69 个用例全过 |
-| 端到端 | `npm run e2e` | 真结局、图鉴、锁定原因、存档、广告提示、无循环、BGM 开关、插画、AI 对话、低电量画面、无控制台报错 | 全部步骤通过（本地与发布链接） |
+| 单元测试 | `npm test`（Vitest） | 引擎、提示、对话、BGM、电量画面、剧情完整性、拼合谜题 | 71 个用例全过 |
+| 端到端 | `npm run e2e` | 真结局、图鉴、锁定原因、存档、广告提示、无循环、BGM 开关、插画、AI 对话、低电量画面、新剧情与拼合残页、无控制台报错 | 全部步骤通过（本地与发布链接） |
 | 构建 | `npm run build` | 静态导出 4 个路由 | 构建成功 |
 | 人工验收 | 浏览器 / 手机 | 视觉、文案、移动端 | 无溢出、无错位 |
 

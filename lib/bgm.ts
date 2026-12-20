@@ -168,14 +168,18 @@ const MOODS: Record<BgmMood, MoodSpec> = {
 export const BGM_MOODS = Object.keys(MOODS) as BgmMood[];
 
 /** 紧张 / 异样的节点集合，其余默认 calm */
-const TENSE_NODES = new Set(["chase", "locker3", "quiz_rule", "quiz_ok", "final"]);
+const TENSE_NODES = new Set(["chase", "locker3", "locker3_inside", "oldlog_late", "assemble_rule", "assemble_ok", "quiz_rule", "quiz_ok", "final"]);
 const UNEASE_NODES = new Set([
+  "drawer",
   "photo",
   "register13",
   "tear",
+  "oldlog_back",
+  "club",
   "door",
   "figure",
   "knock",
+  "ask2",
   "refuse",
   "give",
   "door2",

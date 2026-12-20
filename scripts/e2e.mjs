@@ -256,6 +256,74 @@ async function run() {
   await page.locator(".toast").waitFor({ state: "visible", timeout: 3000 });
   check(((await page.locator(".toast").innerText()) || "").includes("屏幕暗了一截"), "电量跌破 60% 时弹出画面变暗提示");
 
+  console.log("— 5g. 新增剧情与拼合残页 —");
+  await page.goto(BASE + "/game?node=start&power=90");
+  await page.locator(".scene-head h2").waitFor();
+  await pick("翻翻值班台的抽屉");
+  check((await title()) === "抽屉里的东西", "抽屉 → 便签与旧合照");
+  check(((await page.locator(".bar-right .mini").first().textContent()) || "").includes("2"), "抽屉场景获得 2 条线索");
+  await pick("继续");
+  check((await title()) === "值班台", "抽屉 → 回值班台");
+
+  await page.goto(BASE + "/game?node=holdback&power=90");
+  await page.locator(".scene-head h2").waitFor();
+  await pick("上二楼，去戏剧社活动室看看");
+  check((await title()) === "排练室", "二楼 → 戏剧社活动室（夜间剧本 v1）");
+  await pick("回值班台");
+
+  await page.goto(BASE + "/game?node=oldlog&clues=oldlog&power=90");
+  await page.locator(".scene-head h2").waitFor();
+  await pick("翻到最后一页");
+  check((await title()) === "最后一页", "旧登记表 → 半张残页");
+  await pick("继续");
+
+  await page.goto(BASE + "/game?node=locker3_open&clues=script,oldlog,scrap&power=90");
+  await page.locator(".scene-head h2").waitFor();
+  await pick("看看柜门内侧");
+  check((await title()) === "柜门内侧", "3 号柜门内侧 → 历年排班表与碎纸");
+  await pick("把残页拼起来");
+  check((await title()) === "拼起来", "进入拼合残页谜题");
+
+  // 先故意放错顺序：应扣电、清空槽位、留在原节点
+  for (const t of [
+    "学号 20030427 的人，",
+    "四月二十七日，午夜之前，",
+    "他才能走出这间值班室。",
+    "把黑伞还给",
+    "并在第十三行写下「已领」，",
+  ]) {
+    await page.locator(".assemble-piece", { hasText: t }).click();
+    await page.waitForTimeout(60);
+  }
+  check((await page.locator(".assemble-slot.filled").count()) === 5, "五块碎片都放入槽位");
+  await page.locator(".assemble-submit").click();
+  await page.waitForTimeout(400);
+  const wrongAssemble = (await page.locator(".toast").innerText().catch(() => "")) || "";
+  check((await title()) === "拼起来" && wrongAssemble.includes("接缝对不上"), "拼错顺序：留在原节点并提示接缝对不上");
+  check((await page.locator(".assemble-slot.filled").count()) === 0, "拼错后槽位自动清空");
+
+  for (const t of [
+    "四月二十七日，午夜之前，",
+    "把黑伞还给",
+    "学号 20030427 的人，",
+    "并在第十三行写下「已领」，",
+    "他才能走出这间值班室。",
+  ]) {
+    await page.locator(".assemble-piece", { hasText: t }).click();
+    await page.waitForTimeout(60);
+  }
+  await page.locator(".assemble-submit").click();
+  await page.waitForTimeout(500);
+  check((await title()) === "一封求救信", "拼对顺序 → 揭开第十三行规则");
+  check(((await page.locator(".toast").innerText().catch(() => "")) || "").includes("最后一块碎片归位"), "拼合成功提示");
+
+  await pick("去值班台等 00:00");
+  check((await title()) === "00:00", "拼出残页后可直达 00:00");
+  check(
+    (await page.locator("button.choice", { hasText: "按残页上写的做" }).count()) === 1,
+    "拼出残页后 00:00 多出「按残页上写的做」选项",
+  );
+
   console.log("— 6. 无控制台报错 —");
   check(errors.length === 0, errors.length ? errors.join(" | ") : "没有 pageerror / console.error");
 }

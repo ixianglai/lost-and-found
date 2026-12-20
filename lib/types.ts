@@ -1,4 +1,17 @@
-export type ClueId = "manual" | "card" | "oldlog" | "script" | "umbrella" | "guard";
+export type ClueId =
+  | "manual"
+  | "note"
+  | "photo"
+  | "card"
+  | "oldlog"
+  | "scrap"
+  | "script"
+  | "drama"
+  | "umbrella"
+  | "guard"
+  | "roster"
+  | "shreds"
+  | "rule";
 
 export type EndingKey =
   | "handover"
@@ -36,11 +49,22 @@ export interface PuzzleOption {
   text: string;
 }
 
+/** 拼合谜题的一块碎片 */
+export interface PuzzlePiece {
+  id: string;
+  text: string;
+}
+
 export interface Puzzle {
-  kind: "input" | "quiz";
+  kind: "input" | "quiz" | "assemble";
   prompt: string;
   options?: PuzzleOption[];
+  /** input / quiz 为标准答案；assemble 为按顺序用 | 连接的碎片 id */
   answer: string;
+  /** assemble 专用：打乱顺序的碎片 */
+  pieces?: PuzzlePiece[];
+  /** assemble 专用：需要填满的槽位数 */
+  slots?: number;
   failText: string;
   failPower?: number;
   successText: string;

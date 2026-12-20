@@ -71,6 +71,7 @@ function GameBody() {
   const [album, setAlbum] = useState<string[]>([]);
   const [saves, setSaves] = useState<SaveSlots>({});
   const [unlockedNew, setUnlockedNew] = useState(false);
+  const [placed, setPlaced] = useState<string[]>([]);
 
   const toastTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const toastUntil = useRef(0);
@@ -183,6 +184,7 @@ function GameBody() {
   useEffect(() => {
     const n = STORY[state.nodeId];
     setBgmMood(moodForNode(state.nodeId, n?.ending ?? null));
+    setPlaced([]);
   }, [state.nodeId]);
 
   /* 账号同步：云端进度合并回来后刷新图鉴；本地每走一步延迟推送到账号 */
@@ -243,18 +245,32 @@ function GameBody() {
   function submitPuzzle(value: string) {
     if (!node.puzzle) return;
     if (!value.trim()) {
-      showToast("先输入答案。");
+      showToast(node.puzzle.kind === "assemble" ? "先把碎片拼起来再确认。" : "先输入答案。");
       return;
     }
     const res = solvePuzzle(state, STORY, node, value);
     if (!res.ok) {
       /* 答错留在原节点：保留失败原因，别被电量档位提示覆盖 */
+      if (node.puzzle.kind === "assemble") setPlaced([]);
       showToast(res.message);
       advance(res.state, true);
       return;
     }
     advance(settle(res.state), true);
     showToast(res.message);
+  }
+
+  /* 拼合谜题：点碎片放入下一个空槽，点已放入的碎片取回 */
+  function placePiece(id: string) {
+    const slots = node.puzzle?.slots ?? node.puzzle?.pieces?.length ?? 0;
+    setPlaced((prev) => {
+      if (prev.length >= slots || prev.includes(id)) return prev;
+      return [...prev, id];
+    });
+  }
+
+  function removePlaced(index: number) {
+    setPlaced((prev) => prev.filter((_, i) => i !== index));
   }
 
   function undo() {
@@ -429,6 +445,7 @@ function GameBody() {
   const powerPct = Math.max(0, Math.min(100, (state.power / MAX_POWER) * 100));
   const pState = powerState(state.power);
   const fxClass = powerClass(state.power);
+  const puzzle = node.puzzle;
 
   return (
     <main className={`shell game ${fxClass}`.trim()} data-power-level={pState.level} data-power-stage={pState.stage}>
@@ -491,16 +508,18 @@ function GameBody() {
         ))}
       </article>
 
-      {node.puzzle ? (
+      {puzzle ? (
         <section className="puzzle">
-          <div className="puzzle-title">{node.puzzle.kind === "input" ? "密 码 锁" : "判 断"}</div>
-          <p className="puzzle-prompt">{node.puzzle.prompt}</p>
-          {node.puzzle.kind === "input" ? (
+          <div className="puzzle-title">
+            {puzzle.kind === "input" ? "密 码 锁" : puzzle.kind === "assemble" ? "拼 合" : "判 断"}
+          </div>
+          <p className="puzzle-prompt">{puzzle.prompt}</p>
+          {puzzle.kind === "input" ? (
             <div className="puzzle-input">
               <input
                 value={input}
                 inputMode="numeric"
-                maxLength={node.puzzle.length ?? 4}
+                maxLength={puzzle.length ?? 4}
                 placeholder="····"
                 onChange={(e) => setInput(e.target.value)}
                 onKeyDown={(e) => {
@@ -509,9 +528,56 @@ function GameBody() {
               />
               <button onClick={() => submitPuzzle(input)}>确 认</button>
             </div>
+          ) : puzzle.kind === "assemble" ? (
+            <div className="puzzle-assemble">
+              <div className="assemble-slots">
+                {Array.from({ length: puzzle.slots ?? puzzle.pieces?.length ?? 0 }).map((_, i) => {
+                  const piece = puzzle.pieces?.find((p) => p.id === placed[i]);
+                  return (
+                    <button
+                      key={i}
+                      type="button"
+                      className={`assemble-slot ${piece ? "filled" : ""}`}
+                      onClick={() => piece && removePlaced(i)}
+                      disabled={!piece}
+                      aria-label={piece ? `第 ${i + 1} 块：${piece.text}，点击取回` : `第 ${i + 1} 块，空`}
+                    >
+                      {piece ? piece.text : <span className="slot-empty">{String(i + 1).padStart(2, "0")}</span>}
+                    </button>
+                  );
+                })}
+              </div>
+              <div className="assemble-pool">
+                {puzzle.pieces
+                  ?.filter((p) => !placed.includes(p.id))
+                  .map((p) => (
+                    <button key={p.id} type="button" className="assemble-piece" onClick={() => placePiece(p.id)}>
+                      {p.text}
+                    </button>
+                  ))}
+              </div>
+              <div className="assemble-actions">
+                <button
+                  type="button"
+                  className="assemble-reset"
+                  onClick={() => setPlaced([])}
+                  disabled={placed.length === 0}
+                >
+                  全部取回
+                </button>
+                <button
+                  type="button"
+                  className="assemble-submit"
+                  disabled={placed.length !== (puzzle.slots ?? puzzle.pieces?.length ?? 0)}
+                  onClick={() => submitPuzzle(placed.join("|"))}
+                >
+                  确 认 拼 合
+                </button>
+              </div>
+            </div>
           ) : (
             <div className="puzzle-quiz">
-              {node.puzzle.options?.map((opt) => (
+              {puzzle.options?.map((opt) => (
                 <button key={opt.key} onClick={() => submitPuzzle(opt.key)}>
                   <span className="opt-key">{opt.key}</span>
                   <span>{opt.text}</span>
