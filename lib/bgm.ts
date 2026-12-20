@@ -24,7 +24,7 @@ interface DroneSpec {
 }
 
 interface MoodSpec {
-  /** 雨丝高频嘶声 */
+  /** 雨丝层音量（600~2800Hz 带通噪声，柔和沙沙声） */
   hiss: number;
   /** 雨声主体（中低频） */
   body: number;
@@ -50,7 +50,7 @@ interface MoodSpec {
 const MOODS: Record<BgmMood, MoodSpec> = {
   /* 日常值班：雨夜安静，稀疏八音盒，暖色低音 */
   calm: {
-    hiss: 0.055,
+    hiss: 0.03,
     body: 0.05,
     rumble: 0.05,
     cutoff: 1400,
@@ -67,7 +67,7 @@ const MOODS: Record<BgmMood, MoodSpec> = {
   },
   /* 异样：低音下移，加入小二度，八音盒变慢变稀 */
   unease: {
-    hiss: 0.05,
+    hiss: 0.028,
     body: 0.06,
     rumble: 0.075,
     cutoff: 950,
@@ -84,7 +84,7 @@ const MOODS: Record<BgmMood, MoodSpec> = {
   },
   /* 紧张：心跳 + 滴答 + 紧促的低音脉冲，八音盒几乎消失 */
   tense: {
-    hiss: 0.045,
+    hiss: 0.026,
     body: 0.07,
     rumble: 0.09,
     cutoff: 760,
@@ -97,11 +97,11 @@ const MOODS: Record<BgmMood, MoodSpec> = {
     noteGap: [4200, 7600],
     noteVol: 0.03,
     heartbeat: { bpm: 96, gain: 0.11 },
-    tick: 0.022,
+    tick: 0.014,
   },
   /* 终局：不协和低音簇，雷声更近，几乎只有雨和压迫感 */
   dread: {
-    hiss: 0.04,
+    hiss: 0.024,
     body: 0.075,
     rumble: 0.11,
     cutoff: 600,
@@ -119,7 +119,7 @@ const MOODS: Record<BgmMood, MoodSpec> = {
   },
   /* 温暖结局：雨停了一半，大调八音盒，像天亮前 */
   ending_warm: {
-    hiss: 0.03,
+    hiss: 0.02,
     body: 0.035,
     rumble: 0.03,
     cutoff: 2200,
@@ -136,7 +136,7 @@ const MOODS: Record<BgmMood, MoodSpec> = {
   },
   /* 暗色结局：小调低回，雨又大了 */
   ending_dark: {
-    hiss: 0.05,
+    hiss: 0.028,
     body: 0.06,
     rumble: 0.08,
     cutoff: 800,
@@ -153,7 +153,7 @@ const MOODS: Record<BgmMood, MoodSpec> = {
   },
   /* 关机：雨声退远，只剩一点电流般的低鸣 */
   silence: {
-    hiss: 0.008,
+    hiss: 0.006,
     body: 0.01,
     rumble: 0.012,
     cutoff: 300,
@@ -201,6 +201,7 @@ export function moodForNode(nodeId: string, endingKey?: string | null): BgmMood 
 
 let ctx: AudioContext | null = null;
 let master: GainNode | null = null;
+let tone: BiquadFilterNode | null = null;
 
 interface RainLayer {
   hiss: GainNode;
@@ -313,6 +314,13 @@ function makeNoiseBuffer(c: AudioContext, seconds: number): AudioBuffer {
   const buf = c.createBuffer(1, len, c.sampleRate);
   const data = buf.getChannelData(0);
   for (let i = 0; i < len; i += 1) data[i] = Math.random() * 2 - 1;
+  /* 首尾各 40ms 淡入淡出：循环接缝处从 0 起落，避免每几秒一次的“咔哒” */
+  const fade = Math.min(Math.floor(c.sampleRate * 0.04), Math.floor(len / 4));
+  for (let i = 0; i < fade; i += 1) {
+    const k = i / fade;
+    data[i] *= k;
+    data[len - 1 - i] *= k;
+  }
   return buf;
 }
 
@@ -323,14 +331,22 @@ function buildRain(c: AudioContext, dest: GainNode): RainLayer {
 
   const hiss = c.createGain();
   hiss.gain.value = spec.hiss;
+  /* 雨丝只保留 600~2800Hz 的柔和沙沙声：上端加低通，切掉白噪声高频，
+     否则 1kHz 以上一直延伸到 20kHz 的宽带白噪声会变成电子“滋滋”底噪 */
   const hp = c.createBiquadFilter();
   hp.type = "highpass";
-  hp.frequency.value = 1100;
+  hp.frequency.value = 600;
+  hp.Q.value = 0.5;
+  const hissLp = c.createBiquadFilter();
+  hissLp.type = "lowpass";
+  hissLp.frequency.value = 2800;
+  hissLp.Q.value = 0.5;
   const hissSrc = c.createBufferSource();
-  hissSrc.buffer = makeNoiseBuffer(c, 3);
+  hissSrc.buffer = makeNoiseBuffer(c, 4);
   hissSrc.loop = true;
   hissSrc.connect(hp);
-  hp.connect(hiss);
+  hp.connect(hissLp);
+  hissLp.connect(hiss);
   hiss.connect(dest);
   hissSrc.start();
 
@@ -399,20 +415,25 @@ function rampTo(param: AudioParam, value: number, c: AudioContext, seconds: numb
 
 /* ---------------- 雨点 / 雷声 ---------------- */
 
-/** 一滴雨打在窗台上的短促高频声 */
+/** 一滴雨打在窗台上的短促声：正弦 + 低通，柔和不刺耳 */
 function drip(c: AudioContext, dest: GainNode): void {
   const now = c.currentTime + 0.01;
-  const freq = 1700 + Math.random() * 1900;
+  const freq = 900 + Math.random() * 900;
   const osc = c.createOscillator();
   osc.type = "sine";
   osc.frequency.setValueAtTime(freq, now);
   osc.frequency.exponentialRampToValueAtTime(freq * 0.72, now + 0.05);
+  const lp = c.createBiquadFilter();
+  lp.type = "lowpass";
+  lp.frequency.value = 1800;
+  lp.Q.value = 0.5;
   const g = c.createGain();
-  const vol = 0.006 + Math.random() * 0.012;
+  const vol = 0.008 + Math.random() * 0.012;
   g.gain.setValueAtTime(0.0001, now);
   g.gain.linearRampToValueAtTime(vol, now + 0.004);
   g.gain.exponentialRampToValueAtTime(0.0001, now + 0.09);
-  osc.connect(g);
+  osc.connect(lp);
+  lp.connect(g);
   g.connect(dest);
   osc.start(now);
   osc.stop(now + 0.12);
@@ -420,7 +441,7 @@ function drip(c: AudioContext, dest: GainNode): void {
 
 function scheduleDrip(): void {
   if (!running || !ctx || !master) return;
-  drip(ctx, rain ? rain.hiss : master);
+  drip(ctx, master);
   dripTimer = setTimeout(scheduleDrip, 90 + Math.random() * 300);
 }
 
@@ -604,15 +625,19 @@ function buildMusic(c: AudioContext, dest: GainNode, mood: BgmMood): MusicLayer 
       if (!running || !ctx) return;
       const t = ctx.currentTime + 0.01;
       const osc = ctx.createOscillator();
-      osc.type = "square";
-      osc.frequency.value = 2100;
+      osc.type = "triangle";
+      osc.frequency.value = 1320;
+      const lp = ctx.createBiquadFilter();
+      lp.type = "lowpass";
+      lp.frequency.value = 1800;
       const g = ctx.createGain();
       g.gain.setValueAtTime(tickVol, t);
-      g.gain.exponentialRampToValueAtTime(0.0001, t + 0.035);
-      osc.connect(g);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + 0.045);
+      osc.connect(lp);
+      lp.connect(g);
       g.connect(bus);
       osc.start(t);
-      osc.stop(t + 0.05);
+      osc.stop(t + 0.06);
     }, 1000);
   }
 
@@ -708,7 +733,13 @@ function buildGraph(c: AudioContext): void {
   if (master) return;
   master = c.createGain();
   master.gain.value = 0;
-  master.connect(c.destination);
+  /* 总输出前加一道 4.2kHz 低通：兜底去掉任何高频毛刺，听感更暖更干净 */
+  tone = c.createBiquadFilter();
+  tone.type = "lowpass";
+  tone.frequency.value = 4200;
+  tone.Q.value = 0.4;
+  master.connect(tone);
+  tone.connect(c.destination);
   rain = buildRain(c, master);
 }
 
@@ -802,10 +833,12 @@ export function disposeBgm(): void {
   rain = null;
   try {
     master?.disconnect();
+    tone?.disconnect();
   } catch {
     /* 忽略 */
   }
   master = null;
+  tone = null;
   try {
     void ctx?.close();
   } catch {
