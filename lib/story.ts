@@ -27,10 +27,6 @@ export const CLUES: Record<ClueId, { title: string; body: string }> = {
     title: "老陈的话",
     body: "3 号柜里那把伞放了二十多年，每年都有人来领，每年都没领走。\n2003 年有个学生值夜班，把伞落在值班室，人也没再来过。",
   },
-  course: {
-    title: "课程失物清单",
-    body: "牛皮纸袋里的东西：空气质量检测曲线图（实验 04）、清洗后的销售数据（实验 06）、图片小站后端（实验 09–12）、测试报告（实验 13–14）、产品客服 Agent（实验 15–16）。\n便签：「实验做完了，东西别落下。」",
-  },
 };
 
 export const ENDINGS: Record<EndingKey, { code: string; title: string; grade: string; desc: string; text: string[] }> = {
@@ -196,45 +192,9 @@ export const STORY: Record<string, StoryNode> = {
     choices: [
       { label: "清点今天的失物", to: "inventory", hideIf: { flags: ["stocked"] } },
       { label: "翻翻以前的登记表", to: "oldlog", hideIf: { flags: ["read_oldlog"] } },
-      { label: "翻翻抽屉里的课程失物", to: "course", hideIf: { flags: ["read_course"] } },
       { label: "等 23:10", to: "knock", if: { flags: ["stocked"] }, lockedHint: "先把今天的失物清点完" },
     ],
-    hint: "先把失物清点完，才能名正言顺地等到 23:10。抽屉里还有一袋往届留下的课程材料。",
-  },
-
-  course: {
-    id: "course",
-    chapter: 1,
-    place: "值班台",
-    title: "课程失物",
-    text: [
-      "抽屉最里面压着一个牛皮纸袋，上面用马克笔写着：「课程失物 · 待认领」。",
-      "你倒出来一看：一张空气质量检测曲线图、一份清洗过的销售数据、一个「图片小站」的后端压缩包、两份测试报告，还有一本产品客服 Agent 的记事本。",
-      "每样东西上都贴着实验编号：04 基础、06 后端、09 到 12 全栈、13 和 14 测试、15 和 16 智能体。",
-      "最底下压着一张便签：「实验做完了，东西别落下。」",
-    ],
-    enter: { clues: ["course"], flags: ["read_course"] },
-    choices: [
-      { label: "看看那个 U 盘", to: "course_usb" },
-      { label: "把东西放回去", to: "desk" },
-    ],
-    hint: "牛皮纸袋里有个贴着「图片小站」标签的 U 盘，插上值班台的旧电脑看看。",
-  },
-
-  course_usb: {
-    id: "course_usb",
-    chapter: 1,
-    place: "值班台",
-    title: "lab16",
-    text: [
-      "你把 U 盘插进值班台那台旧电脑。屏幕亮起来，只有一个文件夹：「lab16」。",
-      "里面有 history.py、memory_store.py、rag.py，还有一个 chroma_db 文件夹。",
-      "一个产品客服 Agent 还在自动回复：「您好，Xiaomi 18 Pro 官方起售价 5999 元，请问还有什么可以帮您？」",
-      "记事本里写着三条规矩：只保留最近 3 轮问答；记住用户明确说过的话；检索不到就老实说不知道。",
-      "你盯着最后一条看了很久——值班手册第一条也是这么写的：每件失物都要登记。",
-    ],
-    next: "desk",
-    hint: "U 盘看完了，回值班台继续值班。",
+    hint: "先把失物清点完，才能名正言顺地等到 23:10。",
   },
 
   inventory: {
@@ -243,7 +203,7 @@ export const STORY: Record<string, StoryNode> = {
     place: "值班台",
     title: "十三件",
     text: [
-      "你把今天的失物一件件摆上桌：三把伞、两个水杯、一副耳机、一张校园卡、一个贴着「图片小站」标签的 U 盘、一份没写名字的实验报告……",
+      "你把今天的失物一件件摆上桌：三把伞、两个水杯、一副耳机、一张校园卡……",
       "登记表写到第 12 行，你停住了。",
       "柜子最里面还压着一个牛皮纸信封，上面没有编号。",
     ],

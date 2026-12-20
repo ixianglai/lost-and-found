@@ -289,44 +289,6 @@ describe("结局可达性", () => {
   });
 });
 
-describe("课程失物彩蛋", () => {
-  it("值班台有课程失物入口，读过后隐藏", () => {
-    const entry = STORY.desk.choices!.find((c) => c.to === "course")!;
-    const s = createState();
-    expect(isChoiceVisible(s, entry)).toBe(true);
-    expect(isChoiceVisible({ ...s, flags: { read_course: true } }, entry)).toBe(false);
-  });
-
-  it("课程支线：课程失物 → U 盘 → 回到值班台，获得课程线索", () => {
-    let s = moveTo(createState(), STORY, "desk");
-    s = step(s, "course");
-    expect(s.clues).toContain("course");
-    expect(s.flags.read_course).toBe(true);
-    s = step(s, "course_usb");
-    expect(s.nodeId).toBe("course_usb");
-    s = next(s);
-    expect(s.nodeId).toBe("desk");
-    expect(s.power).toBeGreaterThan(0);
-  });
-
-  it("课程失物清单覆盖各阶段实验，且不泄露主线密码", () => {
-    const body = CLUES.course.body;
-    ["实验 04", "实验 06", "实验 09–12", "实验 13–14", "实验 15–16"].forEach((k) => {
-      expect(body).toContain(k);
-    });
-    expect(STORY.course_usb.text.join("")).toContain("Xiaomi 18 Pro");
-    expect(body).not.toContain("0427");
-    expect(STORY.course.text.join("")).not.toContain("0427");
-  });
-
-  it("课程支线只通往 U 盘或值班台，不会回到密码锁", () => {
-    expect(STORY.course.next).toBeUndefined();
-    const targets = (STORY.course.choices ?? []).map((c) => c.to);
-    expect(targets.sort()).toEqual(["course_usb", "desk"]);
-    expect(STORY.course_usb.next).toBe("desk");
-  });
-});
-
 describe("剧情完整性", () => {
   const nodes = Object.values(STORY);
 
@@ -422,8 +384,8 @@ describe("剧情完整性", () => {
     });
   });
 
-  it("线索 7 条，且都能在剧情中获得", () => {
-    expect(Object.keys(CLUES)).toHaveLength(7);
+  it("线索 6 条，且都能在剧情中获得", () => {
+    expect(Object.keys(CLUES)).toHaveLength(6);
     const gained = new Set<string>();
     nodes.forEach((n) => {
       (n.enter?.clues ?? []).forEach((c) => gained.add(c));
