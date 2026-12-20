@@ -335,6 +335,11 @@ async function run() {
     const fp = await freshCtx.newPage();
     const freshErrors = [];
     fp.on("pageerror", (e) => freshErrors.push(e.message));
+    if (process.env.SHARE_CODE) {
+      // 新上下文没有分享 Cookie，先换取访问凭据
+      await fp.goto(`${BASE}/?sharecode=${process.env.SHARE_CODE}`);
+      await fp.waitForTimeout(600);
+    }
     await fp.goto(BASE + "/game?node=desk&power=90");
     await fp.locator(".choices").waitFor();
     await fp.waitForTimeout(250);
