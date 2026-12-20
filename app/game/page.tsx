@@ -16,6 +16,7 @@ import {
   moveTo,
   solvePuzzle,
 } from "@/lib/engine";
+import { buildHint, type HintResult } from "@/lib/hint";
 import type { Choice, ClueId, GameState } from "@/lib/types";
 import {
   MANUAL_SLOTS,
@@ -47,12 +48,6 @@ const AD_LIST = [
 
 type Modal = null | "clues" | "save" | "ad" | "hint" | "code";
 
-function fallbackHint(state: GameState): string {
-  if (!state.clues.length) return "这间值班室里有不少能读的东西：手册、登记表、柜子里的信封。先都翻一遍。";
-  const last = CLUES[state.clues[state.clues.length - 1]];
-  return `你手上的线索够用了。回头看看「${last?.title ?? "刚才那条"}」里有没有你漏掉的细节。`;
-}
-
 function GameBody() {
   const params = useSearchParams();
   const router = useRouter();
@@ -64,7 +59,7 @@ function GameBody() {
   const [modal, setModal] = useState<Modal>(null);
   const [saveMode, setSaveMode] = useState<"save" | "load">("load");
   const [confirmSlot, setConfirmSlot] = useState<string | null>(null);
-  const [hintText, setHintText] = useState("");
+  const [hint, setHint] = useState<HintResult | null>(null);
   const [adIdx, setAdIdx] = useState(0);
   const [adLeft, setAdLeft] = useState(3);
   const [codeText, setCodeText] = useState("");
@@ -224,7 +219,7 @@ function GameBody() {
   function finishAd() {
     const next = applyAd(state);
     setState(next);
-    setHintText(node.hint ?? fallbackHint(state));
+    setHint(buildHint(next, node));
     setModal("hint");
     if (next.ads === 5) showToast("检测到异常行为：已解锁隐藏剧情", 3000);
   }
@@ -535,7 +530,11 @@ function GameBody() {
                       </div>
                       <div className="slot-meta">
                         {slot && n
-                          ? `第 ${n.chapter} 章 · ${n.place}　电量 ${Math.round(slot.state.power)}%　线索 ${slot.state.clues.length}`
+                          ? `第 ${n.chapter} 章 · ${n.place}　电量 ${Math.round(slot.state.power)}%　线索 ${slot.state.clues.length}${
+                              slot.state.clues.length
+                                ? `（${CLUES[slot.state.clues[0]]?.title.replace(/[《》]/g, "")}${slot.state.clues.length > 1 ? " 等" : ""}）`
+                                : ""
+                            }`
                           : isAuto
                             ? "开始游戏后自动记录每一步"
                             : "还没有存档"}
@@ -620,7 +619,26 @@ function GameBody() {
         <div className="modal">
           <div className="modal-box">
             <h3 className="hint-title">广告播放完毕 · 提示已到账</h3>
-            <div className="hint-text">{hintText}</div>
+            {hint ? (
+              <div className="hint-text">
+                <p className="hint-row">
+                  <span className="hint-label">结论</span>
+                  <span>{hint.conclusion}</span>
+                </p>
+                <p className="hint-row">
+                  <span className="hint-label">依据</span>
+                  <span>{hint.basis}</span>
+                </p>
+              </div>
+            ) : null}
+            <p className="hint-source">
+              {hint?.source === "scene"
+                ? "来源：当前场景"
+                : hint?.source === "clue"
+                  ? "来源：线索本检索"
+                  : "来源：没有可用线索"}
+              {" · "}只检索已获得的线索，不会剧透未获得的内容
+            </p>
             <p className="hint-meta">
               电量 +{AD_GAIN}%　已观看广告 {state.ads} 次　（其实你根本没看）
             </p>

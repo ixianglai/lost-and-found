@@ -1,0 +1,47 @@
+# 功能验收报告
+
+| 项目 | 内容 |
+| --- | --- |
+| 验收功能 | 《失物招领处·夜班》核心玩法、结构化提示、存档图鉴与剧情完整性 |
+| 验收依据 | `docs/spec.md` 全部需求条目 |
+| 版本与环境 | 提交 `5766988` 之后的本地构建；Windows + Edge（playwright-core 无头）；`npm run build` 静态导出 |
+| 执行人及日期 | 项目组，2026-12-20 |
+
+## 验收结论
+
+- **结论**：通过
+- **统计**：共 13 项，PASS 13 项，FAIL 0 项，BLOCKED 0 项，NOT RUN 0 项。
+- **依据**：单元测试 44 项全过（`tests/engine.test.ts` 38 项、`tests/hint.test.ts` 6 项）；端到端脚本 `scripts/e2e.mjs` 全部步骤通过；`next build` 4 个路由静态预渲染成功；移动端 390px 无横向溢出。
+
+## 用例执行结果
+
+| 编号 | 用例与关键操作 | 预期结果 | 实际结果 | 状态 | 证据 |
+| --- | --- | --- | --- | --- | --- |
+| F-01 | 从序章按真结局路线通关 | 进入 END 07 物归原主，电量 > 0 | 到达 `ending_true`，电量 60+ | PASS | `docs/preview-ending.png`、`tests/engine.test.ts` 真结局用例 |
+| F-02 | 输入 0427 后反复操作柜子（暗格 / 关柜 / 回 3 号柜前） | 不再出现密码输入 | 全程未回到 `locker3`，可继续推进到 00:00 | PASS | e2e 第 5b 段、`tests/engine.test.ts` 无死循环用例 |
+| F-03 | 深链打开 `/game?node=knock` | 「把伞给他」锁定并写明缺黑伞 | 显示 `🔒 需要：2003 年那把黑伞` | PASS | `docs/preview-locked.png`、e2e 第 3 段 |
+| F-04 | 看完 3 秒假广告 | 提示卡出现结论与依据，电量 +6 | 提示卡显示结论 / 依据 / 来源，电量 87 → 93 | PASS | `docs/preview-hint.png`、e2e 第 5 段 |
+| F-05 | 无线索时看提示 | 依据中不出现未获得线索 | `basis` 为「当前场景提示（线索本里没有直接对应的记录）」，`clueIds` 为空 | PASS | `tests/hint.test.ts` 不剧透用例 |
+| F-06 | 存档到手动槽 1 后读档 | 回到存档时节点与电量 | 存档位显示章节 / 电量 / 线索，读档恢复 | PASS | `docs/preview-save.png`、e2e 第 4 段 |
+| F-07 | 完成两个结局后刷新图鉴 | 图鉴为并集，不归零 | 图鉴 1/7 正常累加，刷新后保留 | PASS | `docs/preview-gallery.png`、e2e 第 2 段 |
+| F-08 | 390px 宽度打开游戏 | 无横向溢出 | 布局完整，无横向滚动 | PASS | `docs/preview-mobile.png` |
+| R-01 | 电量归零 | 进入 END 03 关机 | `failureOf` 返回 `ending_off` | PASS | `tests/engine.test.ts` 失败判定用例 |
+| R-02 | 走廊碰水 | 进入 END 05 失常 | 选项直达 `ending_mad` | PASS | `tests/engine.test.ts` 失常结局用例 |
+| R-03 | 看满 5 次广告后到最终节点 | 出现隐藏选项「接过值班章」 | `hintMaster` 写入，选项可见可选 | PASS | `tests/engine.test.ts` 隐藏结局用例 |
+| R-04 | 进度码在空环境导入 | 图鉴与存档恢复 | `importCode` 合并图鉴与存档位 | PASS | e2e 第 4 段、`lib/save.ts` |
+| R-05 | 全部节点图遍历 | 无死路、无不可达节点、开柜后不回密码锁 | 可达节点数 = 节点总数 − 1（关机结局不在图上），`locker3_open` 出发不可达 `locker3` | PASS | `tests/engine.test.ts` 剧情完整性用例 |
+
+## 问题与复验
+
+- 无遗留问题。
+- 已修复并回归的历史问题：
+  - 图鉴 1/9 → 0/9：读档时用存储结果覆盖内存，改为并集合并。
+  - 开柜后再次要求输入 0427：`desk2` 的「去开 3 号柜」改为「回 3 号柜前」，直达已打开的柜子。
+  - 双数值臃肿：只保留手机电量一条数值条，危险选项的掉电代价提高。
+
+## 关键证据
+
+- 单元测试：`npm test` → `Test Files 2 passed (2)`、`Tests 44 passed (44)`
+- 端到端：`npm run e2e` → `✅ 全部通过`（含 5b 无循环、6 无控制台报错）
+- 构建：`npm run build` → `/`、`/gallery`、`/game`、`/icon.svg` 静态预渲染
+- 截图：`docs/preview-cover.png`、`preview-game.png`、`preview-locked.png`、`preview-puzzle.png`、`preview-ad.png`、`preview-hint.png`、`preview-save.png`、`preview-ending.png`、`preview-gallery.png`、`preview-mobile.png`

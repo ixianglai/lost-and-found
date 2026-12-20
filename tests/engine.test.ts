@@ -64,6 +64,16 @@ describe("状态与效果", () => {
     const end = moveTo(s, STORY, "ending_handover");
     expect(end.power).toBe(s.power);
   });
+
+  it("跳转到不存在的节点会抛出明确错误", () => {
+    expect(() => moveTo(createState(), STORY, "not_a_node")).toThrow(/未找到剧情节点/);
+  });
+
+  it("电量扣减不会低于 0", () => {
+    const s = { ...createState(), power: 0 };
+    const after = moveTo(s, STORY, "manual");
+    expect(after.power).toBe(0);
+  });
 });
 
 describe("选项条件", () => {

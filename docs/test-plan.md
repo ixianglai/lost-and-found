@@ -1,0 +1,89 @@
+# 失物招领处·夜班 测试计划
+
+- 版本：v1.0（2026-12-20）
+- 依据：`docs/spec.md`、`lib/story.ts`、`lib/engine.ts`、`lib/hint.ts`、`lib/save.ts`、`app/**`
+- 范围：开局与电量、选项门控、线索、谜题、提示系统、存档与图鉴、剧情完整性与无循环、演示深链、移动端布局
+- 约束：只改游戏代码与测试，不改课程原始资料
+
+---
+
+## 1. 需求与实现位置
+
+| 需求（spec） | 实现位置 | 测试手段 |
+| --- | --- | --- |
+| 开局状态、每步耗电、电量夹在 0–100 | `lib/engine.ts`：`createState`、`enterNode`、`applyEffects`、`clamp` | 单元测试 |
+| 电量归零进入关机结局 | `lib/engine.ts`：`failureOf`；`app/game/page.tsx` 失败判定 | 单元测试 |
+| 选项门控（if / hideIf / onlyIf） | `lib/engine.ts`：`meetsCondition`、`isChoiceAvailable`、`isChoiceVisible`；`lib/story.ts` 各节点 `choices` | 单元测试 + 端到端 |
+| 锁定选项展示原因 | `app/game/page.tsx`：选项渲染 `lockedHint` | 端到端 |
+| 线索去重与 6 条线索可获得 | `lib/engine.ts`：`applyEffects`；`lib/story.ts`：`CLUES` | 单元测试 |
+| 谜题判定与答错扣电 | `lib/engine.ts`：`solvePuzzle`；`lib/story.ts`：`locker3`、`quiz_rule` | 单元测试 |
+| 结构化提示（结论 + 依据、不剧透） | `lib/hint.ts`：`buildHint`、`retrieveClues`；`app/game/page.tsx` 提示卡 | 单元测试 + 端到端 |
+| 广告补电与 5 次解锁隐藏标记 | `lib/engine.ts`：`applyAd`；`app/game/page.tsx`：`finishAd` | 单元测试 + 端到端 |
+| 自动存档、手动槽覆盖确认 | `lib/save.ts`：`readSaves`、`writeSlot`、`dropSlot`；`app/game/page.tsx` 存档弹窗 | 端到端 |
+| 图鉴并集、进度码导入导出 | `lib/save.ts`：`readAlbum`、`unlockEnding`、`exportCode`、`importCode` | 端到端 |
+| 剧情完整性、无死路、无循环 | `lib/story.ts` 全量节点 | 单元测试（图遍历） |
+| 演示深链 | `app/game/page.tsx`：`useSearchParams` 初始化 | 端到端 + 手工 |
+| 移动端无溢出 | `app/globals.css` 响应式规则 | 端到端 + 截图 |
+
+---
+
+## 2. 测试对象
+
+### 2.1 纯逻辑层（单元测试，Vitest）
+
+- `lib/engine.ts`：状态创建、效果叠加、条件判断、节点进入、选项选择、谜题求解、失败判定、广告、进度
+- `lib/hint.ts`：线索检索、结构化提示、不剧透约束
+- `lib/story.ts`：节点完整性、可达性、线索与标记出处
+
+### 2.2 页面与交互层（端到端，playwright-core + 本机 Edge）
+
+- `app/page.tsx`：封面与入口
+- `app/game/page.tsx`：剧情推进、锁定选项、谜题、假广告与提示、存档读档、结局与图鉴
+- `app/gallery/page.tsx`：结局图鉴
+- 移动端 390×844 视口
+
+---
+
+## 3. 测试策略
+
+| 层级 | 工具 | 覆盖内容 | 通过标准 |
+| --- | --- | --- | --- |
+| 类型检查 | `npx tsc --noEmit` | 全项目 strict 类型 | 0 错误 |
+| 单元测试 | `npm test`（Vitest） | 引擎、提示、剧情完整性 | 44 个用例全过 |
+| 端到端 | `npm run e2e` | 真结局、图鉴、锁定原因、存档、广告提示、无循环、无控制台报错 | 全部步骤通过 |
+| 构建 | `npm run build` | 静态导出 4 个路由 | 构建成功 |
+| 人工验收 | 浏览器 / 手机 | 视觉、文案、移动端 | 无溢出、无错位 |
+
+---
+
+## 4. 关键用例设计
+
+### 4.1 功能验收用例（F）
+
+| 编号 | 用例 | 预期 |
+| --- | --- | --- |
+| F-01 | 从序章按真结局路线通关 | 进入 END 07，电量 > 0，图鉴 1/7 |
+| F-02 | 输入 0427 后反复操作柜子 | 不再出现密码输入 |
+| F-03 | 深链打开 `knock` 节点 | 「把伞给他」显示锁定原因 |
+| F-04 | 看完假广告 | 提示卡出现结论与依据，电量 +6 |
+| F-05 | 无线索时看提示 | 依据中无任何未获得线索 |
+| F-06 | 存档到手动槽 1 后读档 | 回到存档时节点与电量 |
+| F-07 | 完成两个结局后刷新图鉴 | 图鉴为并集，不归零 |
+| F-08 | 390px 宽度打开游戏 | 无横向滚动条 |
+
+### 4.2 回归用例（R）
+
+| 编号 | 用例 | 预期 |
+| --- | --- | --- |
+| R-01 | 电量归零 | 进入 END 03 关机 |
+| R-02 | 走廊碰水 | 进入 END 05 失常 |
+| R-03 | 看满 5 次广告后到最终节点 | 出现隐藏选项「接过值班章」 |
+| R-04 | 导出的进度码在空环境导入 | 图鉴与存档恢复 |
+| R-05 | 全部节点图遍历 | 无死路、无不可达节点、开柜后不回密码锁 |
+
+---
+
+## 5. 进入与退出准则
+
+- **进入**：`npm test` 与 `npx tsc --noEmit` 通过后，才执行端到端与构建。
+- **退出**：单元测试、端到端、构建、移动端检查全部通过，且验收报告结论为「通过」。
