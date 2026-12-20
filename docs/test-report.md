@@ -29,7 +29,7 @@
 | F-10 | 问「帮我写一个快速排序」 | 拒绝并引回失物招领处话题 | 返回边界说明，不提供代码 | PASS | `docs/preview-chat.png`、e2e 第 5e 段 |
 | F-11 | 日常 → 异样 → 紧张 → 结局节点切换 | 每个节点对应不同 BGM 氛围，雨声持续不断 | 5 个节点映射出 6 种氛围（含结局收束曲），切换只交叉淡化音乐层 | PASS | `tests/bgm.test.ts`、e2e 第 5c 段 |
 | F-12 | 账号面板：手机号校验、WorkBuddy 登录跳转、数据表与 RLS | 能发起登录；登录后图鉴 / 存档按账号隔离保存 | 面板可打开，空手机号提示格式错误，WorkBuddy 登录跳转到授权页；`lost_found_progress` 表已建并启用 4 条 owner-only RLS 策略 | PASS（登录后跨设备同步待真实账号实测） | 发布链接实测、`lib/cloud.ts`、`lib/save.ts` `mergeProgress`、`tests/save.test.ts` |
-| F-13 | 深链打开 `power=90/55/35/15/5`，并让电量从 61 走到 60 | 五档画面依次切换，低电量叠加暗角 / 扫描线 / 雪花并弹提示 | 档位依次为 normal / dim / low / critical / dying；15% 时 vignette 0.70、scan 0.60、grain 0.55 且插画变暗；跌破 60% 弹出「屏幕暗了一截」 | PASS | `docs/preview-lowpower.png`、`tests/power.test.ts`、e2e 第 5f 段 |
+| F-13 | 深链打开 `power=90/55/35/15/5`，并让电量从 61 走到 60 | 五档画面依次切换，低电量只叠加暗角与红色警示边并弹提示 | 档位依次为 normal / dim / low / critical / dying；15% 时 vignette 0.60、warn 0.22 且插画变暗，无雪花 / 扫描线图层；跌破 60% 弹出「屏幕暗了一截」；底栏不再重复放「存档」 | PASS | `docs/preview-lowpower.png`、`tests/power.test.ts`、e2e 第 5f 段 |
 | R-01 | 电量归零 | 进入 END 03 关机 | `failureOf` 返回 `ending_off` | PASS | `tests/engine.test.ts` 失败判定用例 |
 | R-02 | 走廊碰水 | 进入 END 05 失常 | 选项直达 `ending_mad` | PASS | `tests/engine.test.ts` 失常结局用例 |
 | R-03 | 看满 5 次广告后到最终节点 | 出现隐藏选项「接过值班章」 | `hintMaster` 写入，选项可见可选 | PASS | `tests/engine.test.ts` 隐藏结局用例 |
@@ -44,6 +44,7 @@
   - 图鉴在无痕 / 预览面板 / 清缓存后归零：`localStorage` 本身不持久，新增账号登录与云端进度同步（图鉴并集 + 存档按时间取新），登录后换设备、清缓存都能恢复。
   - 开柜后再次要求输入 0427：`desk2` 的「去开 3 号柜」改为「回 3 号柜前」，直达已打开的柜子。
   - 双数值臃肿：只保留手机电量一条数值条，危险选项的掉电代价提高。
+  - 低电量画面偏乱：去掉雪花 / 扫描线 / 插画抖动 / 正文闪烁，只保留压暗、暗角、褪色、整屏闪烁、红色警示边与电量条闪烁；底栏移除与顶栏重复的「存档」按钮。
 
 ## 关键证据
 

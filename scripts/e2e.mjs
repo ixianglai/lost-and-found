@@ -217,18 +217,19 @@ async function run() {
   }
   await page.goto(BASE + "/game?node=start&power=15");
   await page.locator(".scene-head h2").waitFor();
-  await page.waitForTimeout(400);
+  await page.waitForTimeout(1300);
   const fx = await page.evaluate(() => ({
     vig: Number(getComputedStyle(document.querySelector(".fx-vignette")).opacity),
-    scan: Number(getComputedStyle(document.querySelector(".fx-scan")).opacity),
-    grain: Number(getComputedStyle(document.querySelector(".fx-grain")).opacity),
+    warn: Number(getComputedStyle(document.querySelector(".fx-warn")).opacity),
     filter: getComputedStyle(document.querySelector(".scene-art img")).filter,
     meterCritical: document.querySelector(".meter")?.classList.contains("critical"),
+    extraLayers: document.querySelectorAll(".fx-scan, .fx-grain").length,
   }));
   check(
-    fx.vig > 0.5 && fx.scan > 0.4 && fx.grain > 0.4 && /brightness/.test(fx.filter) && fx.meterCritical,
-    `低电量叠加暗角 / 扫描线 / 雪花，插画变暗（vignette ${fx.vig.toFixed(2)}，scan ${fx.scan.toFixed(2)}，grain ${fx.grain.toFixed(2)}）`,
+    fx.vig > 0.55 && fx.warn > 0.05 && /brightness/.test(fx.filter) && fx.meterCritical && fx.extraLayers === 0,
+    `低电量只叠加暗角与红色警示边，插画变暗（vignette ${fx.vig.toFixed(2)}，warn ${fx.warn.toFixed(2)}，无雪花/扫描线）`,
   );
+  check((await page.locator(".bar-btn", { hasText: "存档" }).count()) === 0, "底栏不再重复放「存档」按钮（顶栏已有）");
   await page.goto(BASE + "/game?node=start&power=61");
   await page.locator(".scene-head h2").waitFor();
   await pick("先翻《值班手册》");

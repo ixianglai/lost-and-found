@@ -397,8 +397,6 @@ function GameBody() {
       {/* 低电量画面层：暗角 / 扫描线 / 雪花 / 红色警示边 */}
       <div className="power-fx" aria-hidden="true">
         <i className="fx-vignette" />
-        <i className="fx-scan" />
-        <i className="fx-grain" />
         <i className="fx-warn" />
       </div>
       <header className="game-bar">
@@ -525,9 +523,6 @@ function GameBody() {
         </button>
         <button className="bar-btn ghost" onClick={() => setModal("chat")}>
           <span className="bar-ico">✦</span>问 AI
-        </button>
-        <button className="bar-btn ghost" onClick={() => openSave("save")}>
-          存档
         </button>
         <button className="bar-btn ghost" onClick={undo}>
           ← 回到上一步

@@ -30,7 +30,7 @@
 
 #### Scenario: 电量影响画面
 - **WHEN** 电量分别为 61 / 60 / 40 / 20 / 10
-- **THEN** 画面档位依次为 normal / dim / low / critical / dying；暗角、扫描线、雪花、红色警示边与插画亮度随档位加重
+- **THEN** 画面档位依次为 normal / dim / low / critical / dying；暗角、插画亮度与饱和度、红色警示边随档位加重，且不叠加雪花 / 扫描线 / 抖动等噪点层
 
 #### Scenario: 跨档提示与回升
 - **WHEN** 电量跌破某个档位（如 61 → 60）
